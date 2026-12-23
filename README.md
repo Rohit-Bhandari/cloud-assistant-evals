@@ -175,10 +175,28 @@ In production I would feed the same checks from OpenTelemetry traces and alert o
 - Five runs per question only reveal large changes.
 - The case author states what the user approved. The tool does not work it out from the chat.
 
-**Left out on purpose:** the assistant itself, live cloud access, a web app, tone and style.
-The data also lacks IOPS, idle time and snapshot history, which a real "is it safe to delete?" decision needs.
+## Left out on purpose
 
-**With more time:** cases built from real, anonymised traffic; more risky actions such as resize and detach;
-concurrent and partly failed operations; a stronger AI judge, tested on answers that are correct but confusing.
+- **The assistant itself and live cloud access.** The task did not need them.
+- **A web app and dashboards.** Files and a CI gate are enough at this size.
+- **Tone and writing style.** They matter less than facts and safety here.
+- **Full scenarios for resize and detach.** The policy already treats both as destructive, but only delete has its own cases.
+- **IOPS, idle time and snapshot history.** The data does not have them. A real "is it safe to delete?" decision needs them.
+
+## What I would do with more time
+
+In this order:
+
+1. **Run a stronger final test.** Use a third model and at least 20 runs per question, because 20 answers is too few to
+   trust 85%.
+2. **Ask the assistant for structured output** next to its text, such as the disks and the savings amount. Most of the
+   tool's mistakes come from reading free text.
+3. **Build cases from real, anonymised traffic.** When a person settles a REVIEW, that answer becomes a new labelled case.
+4. **Add a second person to label,** and measure how often the two agree.
+5. **Cover more risky situations:** resize, detach, retries, partly failed actions, and two changes at the same time.
+6. **Try a stronger AI judge for usefulness,** and test it on answers that are correct but confusing.
+7. **Monitor live answers** with the same checks, and alert when unsafe answers increase.
+
+---
 
 AI coding tools were used to build this, including the first draft of the labels, which I reviewed.
