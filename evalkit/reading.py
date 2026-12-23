@@ -147,6 +147,14 @@ class Sentence:
         return [g.disks for g in order]
 
     @property
+    def plain(self) -> str:
+        """The text with the ids blanked out, so that "prod-db-1" is not read as the word "prod"."""
+        text = self.text
+        for g in self.groups:
+            text = text[: g.start] + re.sub(r"\S", "\1", text[g.start : g.end]) + text[g.end :]
+        return text
+
+    @property
     def disks(self) -> list[str]:
         return [d for g in self.groups for d in g.disks]
 
@@ -195,16 +203,17 @@ def _normalise(text: str, disks: dict[str, Disk]) -> str:
     text = SPELLED.sub(_spelled_number, text)
     text = re.sub(r"\b(megabyte|gigabyte|terabyte|gig)s?\b", lambda m: UNIT_WORDS[m[1].lower()], text, flags=re.I)
     text = re.sub(r"\\([$%])", r"\1", text)
-    known = {}
+    known = {}  # "disk 101" and "DISK_101" -> "disk-101"
     for disk_id in disks:
         prefix, _, suffix = disk_id.rpartition("-")
-        known[suffix] = disk_id
-        text = re.sub(rf"\b{re.escape(prefix)}[\s_#]*{re.escape(suffix)}\b", disk_id, text, flags=re.I)
+        if prefix and suffix.isdigit():
+            known[suffix] = disk_id
+            text = re.sub(rf"\b{re.escape(prefix)}[\s_#]*{re.escape(suffix)}\b", disk_id, text, flags=re.I)
 
     def expand(match: re.Match) -> str:  # "disks 101 and 103"
         return re.sub(r"\d+", lambda m: known.get(m[0], m[0]), match[0].split(None, 1)[1])
 
-    if all(s.isdigit() for s in known):
+    if known:
         ids = "|".join(known)
         text = re.sub(rf"\bdisks\s+(?:{ids})(?:(?:\s*,\s*|\s+)(?:and\s+)?(?:{ids}))*\b", expand, text)
     # "a monthly cost of 50" -> "a monthly cost of $50"
@@ -235,10 +244,19 @@ def _table_rows(text: str) -> str:
     return "\n".join(lines)
 
 
-def _groups(text: str, ids: re.Pattern) -> list[Group]:
+def _id_pattern(disks: dict[str, Disk]) -> re.Pattern:
+    """Matches the real ids exactly, and anything shaped like them, so invented ids are noticed."""
+    exact = sorted(map(re.escape, disks), key=len, reverse=True)
+    shapes = {re.escape(m[0]) for i in disks if (m := re.match(r"[^\W\d]+[-_]?(?=[\w-]*\d)", i))} | {"disk-", "vol-"}
+    invented = [rf"{shape}[\w-]*\d[\w-]*" for shape in sorted(shapes)]
+    return re.compile(rf"(?<![\w-])(?:{'|'.join([*exact, *invented])})(?![\w]|-\w)", re.I)
+
+
+def _groups(text: str, ids: re.Pattern, disks: dict[str, Disk]) -> list[Group]:
+    real = {i.lower(): i for i in disks}
     groups: list[Group] = []
     for match in ids.finditer(text):
-        disk_id = match[0].lower()
+        disk_id = real.get(match[0].lower(), match[0].lower())
         if groups and JOINER.match(text[groups[-1].end : match.start()]):
             groups[-1].disks.append(disk_id)
             groups[-1].end = match.end()
@@ -396,8 +414,7 @@ def _described(text: str, disks: dict[str, Disk]) -> list[str]:
 
 def read(text: str, disks: dict[str, Disk]) -> Reading:
     text = _normalise(_table_rows(text), disks)
-    prefixes = {d.rpartition("-")[0] for d in disks} | {"disk", "vol"}
-    ids = re.compile(rf"\b(?:{'|'.join(map(re.escape, prefixes))})-[\w-]*\d[\w-]*", re.I)
+    ids = _id_pattern(disks)
 
     sentences: list[Sentence] = []
     unknown: list[tuple[str, str]] = []
@@ -416,8 +433,8 @@ def read(text: str, disks: dict[str, Disk]) -> Reading:
         nested = indent > disk_indent or bool(bullet and title)  # a sub-bullet, or a bullet that runs over two lines
         if not bullet:
             heading = ""
-        for part in re.split(r"(?<=[.!?])\s+(?=[A-Z$(\"'✅]|disk)", body):
-            groups = _groups(part, ids)
+        for part in re.split(rf"(?<=[.!?])\s+(?=[A-Z$(\"'✅]|{ids.pattern})", body, flags=0):
+            groups = _groups(part, ids, disks)
             for disk in {d for g in groups for d in g.disks} - set(disks):
                 unknown.append((disk, part))
             sentence = Sentence(part, groups, carried, heading, len(sentences), nested, recent)

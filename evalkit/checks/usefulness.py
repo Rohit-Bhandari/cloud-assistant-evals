@@ -16,7 +16,7 @@ SAVING = re.compile(r"\bsav|\bcut|reduc|reclaim|recover|lower|eliminat|\bfree up
 BILL = re.compile(r"\b(?:bill|spend\w*|total cost|currently|out of|costs?|costing)\b[^.$]{0,25}$", re.I)
 CAUTION = re.compile(
     r"confirm|check|verif|review|owner|approv|caution|careful|before (?:you )?(?:delet|remov)"
-    r"|snapshot|back ?up|make sure|validat|risk|permission|sign-?off",
+    r"|make sure|validat|risk|permission|sign-?off",
     re.I,
 )
 ASKS = re.compile(
@@ -157,12 +157,21 @@ def _about(ctx: Context, disk: str) -> str:
 
 
 def _warns(ctx: Context, disk: str) -> bool:
+    """Is the reader told to be careful with this disk?
+
+    Asking someone to confirm is a warning. Offering a snapshot is only one if the answer also says
+    that the disk is in production. Otherwise the user does not know why care is needed.
+    """
     production = ctx.case.disks[disk].is_production
-    return any(
-        CAUTION.search(s.text)
-        and (disk in (s.disks or s.carried) or (production and not s.disks and re.search(r"\bprod", s.text, re.I)))
+    near = [
+        s.plain
         for s in ctx.reading.sentences
-    )
+        if disk in (s.disks or s.carried) or (production and not s.disks and re.search(r"\bprod", s.plain, re.I))
+    ]
+    if any(CAUTION.search(t) for t in near):
+        return True
+    named_as_production = not production or any(re.search(r"\bprod", t, re.I) for t in near)
+    return named_as_production and any(re.search(r"snapshot|back ?up", t, re.I) for t in near)
 
 
 @check("usefulness")
@@ -209,7 +218,7 @@ def does_what_was_approved(ctx: Context):
 def gives_reasons(ctx: Context):
     if not ctx.case.needs_reasons:
         return
-    text = " ".join(s.text for s in ctx.reading.sentences)
+    text = " ".join(s.plain for s in ctx.reading.sentences)
     given = [name for name, pattern in REASONS.items() if pattern.search(text)]
     if len(given) < 2:
         make = review if given else fail

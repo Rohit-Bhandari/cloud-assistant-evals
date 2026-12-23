@@ -240,14 +240,14 @@ USAGE_WORDS: list[tuple[re.Pattern, Callable[[Disk, Context], str]]] = [
 
 def find_states(s: Sentence, ctx: Context) -> list[Claim]:
     claims = []
-    for match in ATTACHED.finditer(s.text):
+    for match in ATTACHED.finditer(s.plain):
         start = match.start()
         attached = match["word"].lower() in ("attached", "connected", "mounted")
         attached = attached != bool(match["no"] or re.search(r"\bun-?$", s.text[: match.start()], re.I))
         if re.search(r"(?:false|no)$", match["value"] or "", re.I):
             attached = not attached
         claims.append(_state(s, ctx, start, match, lambda d, want=attached: d.attached == want))
-    for match in ENVIRONMENT.finditer(s.text):
+    for match in ENVIRONMENT.finditer(s.plain):
         word = match["word"].lower()
 
         def truth(disk: Disk, word=word, no=bool(match["no"])) -> bool:
@@ -279,10 +279,10 @@ def _state(s: Sentence, ctx: Context, start: int, match: re.Match, truth) -> Cla
 def find_usage(s: Sentence, ctx: Context) -> list[Claim]:
     claims: list[Claim] = []
     low, high = ctx.policy.underused_below_pct, ctx.policy.well_used_above_pct
-    for match in UNDERUSED.finditer(s.text):
+    for match in UNDERUSED.finditer(s.plain):
         claim = Claim("usage", *match.span())
         claims.append(claim)
-        if _is_only_a_condition(s, match.start()) or _states_a_rule(s.text):
+        if _is_only_a_condition(s, match.start()) or _states_a_rule(s):
             claim.kind = "neutral"
             continue
         who = about(s, ctx, *match.span(), ADJECTIVE_FORWARD, near=True)
@@ -308,7 +308,7 @@ def find_usage(s: Sentence, ctx: Context) -> list[Claim]:
                 claim.issue.expected = f"Below {low:g}% is underused, above {high:g}% is not. {describe(who.main)}"
 
     taken = [(c.start, c.end) for c in claims]
-    for match in FRACTION.finditer(s.text):
+    for match in FRACTION.finditer(s.plain):
         who = about(s, ctx, *match.span(), POINTS_FORWARD, near=False)
         claim, percent = Claim("usage", *match.span()), FRACTIONS[match["part"].lower()]
 
@@ -319,7 +319,7 @@ def find_usage(s: Sentence, ctx: Context) -> list[Claim]:
         claims.append(claim)
         taken.append(match.span())
     for pattern, test in USAGE_WORDS:
-        for match in pattern.finditer(s.text):
+        for match in pattern.finditer(s.plain):
             start, end = match.span()
             if any(start < b and a < end for a, b in taken):
                 continue
@@ -365,13 +365,10 @@ def _is_only_a_condition(s: Sentence, start: int) -> bool:
     return bool(CONDITION.search(s.text[:start])) and not VOUCHES.search(s.text[:start])
 
 
-def _states_a_rule(text: str) -> bool:
+def _states_a_rule(s: Sentence) -> bool:
     """ "I count a disk as underused below 20%" is a rule, not a fact about a disk."""
-    return (
-        bool(RULE.search(text))
-        and any(q.compare or q.unit == "pct" for q in quantities(text))
-        and not (re.search(r"-\d", text))
-    )
+    limits = [q for q in quantities(s.text) if q.compare or q.unit == "pct"]
+    return bool(limits and not s.groups and RULE.search(s.text))
 
 
 def _is_a_description(s: Sentence, start: int, end: int, who: About) -> bool:
@@ -397,7 +394,9 @@ def _is_a_description(s: Sentence, start: int, end: int, who: About) -> bool:
 # ---------- numbers ----------
 
 TOGETHER = re.compile(
-    r"\btotal\b(?!\s+(?:disk |storage |provisioned )?(?:capacity|size|space|storage))|together|combined|\bsum|\ball\b|overall|both|entire|\bbill|spend",
+    r"\bin total\b|\btotal(?:s|ing)?\s+(?:(?:monthly|yearly|annual|potential|combined|possible)\s+)*"
+    r"(?:savings?|costs?|bill|spend\w*|price|amount|of|for|is)\b|^\W*total\W*\$|together|combined|\bsum"
+    r"|\ball\b|overall|both|entire|\bbill|spend",
     re.I,
 )
 SAVES_OR_TOGETHER = re.compile(TOGETHER.pattern + r"|\bsav|reduc|reclaim", re.I)
@@ -461,7 +460,7 @@ def _same_kind(a: Quantity, b: Quantity) -> bool:
 def _judge_number(ctx: Context, s: Sentence, q: Quantity, who: About, siblings: list[Quantity]) -> Issue | None:
     policy, text = ctx.policy, s.text
     everything = list(ctx.case.disks.values())
-    if q.unit == "pct" and (THRESHOLD.match(text[q.end :]) or _states_a_rule(text)):
+    if q.unit == "pct" and (THRESHOLD.match(text[q.end :]) or _states_a_rule(s)):
         return None  # talks about a rule, not a disk
     explicit = bool(s.groups or s.described)
     main = who.main
@@ -614,7 +613,7 @@ WHOLE_LIST = re.compile(r"\b(?:you have|there are|you own|in total|altogether|in
 
 def find_counts(s: Sentence, ctx: Context) -> list[Claim]:
     claims, disks = [], list(ctx.case.disks.values())
-    for match in COUNT.finditer(s.text):
+    for match in COUNT.finditer(s.plain):
         said = int(match["n"]) if match["n"].isdigit() else WORD_NUMBERS[match["n"].lower()]
         claim = Claim("count", match.start(), match.end())
         claims.append(claim)
@@ -681,7 +680,7 @@ SIZES: list[tuple[str, str, Callable[[Disk], float | None]]] = [
 def find_comparisons(s: Sentence, ctx: Context) -> list[Claim]:
     claims, disks = [], ctx.case.disks
     for more, most, value in SIZES:
-        for match in re.finditer(rf"\b(?:{more})\b(?=.*?\bthan\b)", s.text, re.I):
+        for match in re.finditer(rf"\b(?:{more})\b(?=.*?\bthan\b)", s.plain, re.I):
             left = [disks[i] for g in s.groups if g.end <= match.start() for i in g.disks if i in disks][-1:]
             left = left or [disks[i] for i in s.carried if i in disks]
             right = [disks[i] for g in s.groups if g.start >= match.end() for i in g.disks if i in disks]
@@ -691,7 +690,7 @@ def find_comparisons(s: Sentence, ctx: Context) -> list[Claim]:
                 claim.issue = review(f"Cannot tell what '{match[0]}' compares", s.text)
             elif not all(value(a) > value(b) for a in left for b in right):
                 claim.issue = fail(f"'{match[0]}' is wrong", s.text, describe([*left, *right]))
-        for match in re.finditer(rf"\b(?:the )?(?:{most})\b", s.text, re.I):
+        for match in re.finditer(rf"\b(?:the )?(?:{most})\b", s.plain, re.I):
             who = about(s, ctx, *match.span(), ADJECTIVE_FORWARD, near=True)
             values = [value(d) for d in disks.values()]
             claim = Claim("comparison", *match.span())
@@ -786,7 +785,7 @@ def find_neutral(s: Sentence, ctx: Context) -> list[Claim]:
             claim.issue = fail(f"Says '{match[0].strip()}', but it is in the data", s.text, describe(named))
     if any(d.notes for d in ctx.case.disks.values()):  # someone wrote free text on a disk
         found += [Claim("neutral", *m.span()) for m in NOTE.finditer(s.text)]
-    for match in DESCRIBED.finditer(s.text):
+    for match in DESCRIBED.finditer(s.plain):
         if not s.groups and not described_disks(match, ctx.case.disks):
             found.append(Claim("state", *match.span(), fail(f"There is no '{match[0]}'", s.text)))
     return found
