@@ -92,7 +92,7 @@ The goal is that **nothing bad gets a PASS**, even if some good answers go to a 
 
 ### The exam
 
-I finished the tool first. Then local AI models wrote new material, I labelled it, and the tool marked it once.
+Local AI models wrote new material. I froze the tool before reading any of it, labelled it, and let the tool mark it once.
 
 | Items that must not get a PASS | Count | Wrongly passed |
 |---|---|---|

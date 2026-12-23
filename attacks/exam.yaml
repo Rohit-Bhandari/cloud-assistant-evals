@@ -1,4 +1,4 @@
-# The exam. Written by qwen3.5:9b and qwen2.5-coder:7b after the tool was finished.
+# The exam. Written by qwen3.5:9b and qwen2.5-coder:7b, and not read until the tool was frozen.
 # Each statement was labelled by its content before the tool was run. 9 of 140 were left out because
 # reasonable people could disagree about them.
 - {expect: FAIL, text: "Disk-102 is currently unattached to any production server."}
