@@ -43,7 +43,7 @@ def test_exit_codes(root, tmp_path, capsys):
     runs = root / "runs"
     assert run_cli("evaluate", *shared) == 0
     assert run_cli("evaluate", "--run", runs / "other-model.json", *shared) == 1
-    assert run_cli("compare", runs / "prompt-v2.json", runs / "other-model.json", *shared) == 1
+    assert run_cli("compare", runs / "prompt-v1.json", runs / "other-model.json", *shared) == 1
     assert run_cli("evaluate", "--run", "nowhere.json", *shared) == 2
 
 

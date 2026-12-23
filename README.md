@@ -23,19 +23,26 @@ pytest
 
 Reports go to `out/` as HTML, Markdown and JSON. Samples are in [`reports/`](reports): download and open
 [`labelled.html`](reports/labelled.html), or read
-[a blocked model swap](reports/compare-prompt-v2-vs-other-model.md) here.
+[a blocked model swap](reports/compare-prompt-v1-vs-other-model.md) here.
 Add `-v` to log every verdict. Exit codes: 0 fine, 1 the quality gate failed, 2 bad input.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  A[Case: disks, request, chat history] --> C
-  B[Answers and tool calls] --> C[Read text into claims]
-  C --> F[Facts] & S[Safety] & U[Usefulness]
-  F & S & U --> V[Worst finding decides]
-  V --> R[Report]
-  V --> K[Compare repeated runs and versions]
+  A["AI assistant being tested<br/>(its text and tool calls)"] --> R["Read the claims<br/>and actions"]
+  D["Case and policy<br/>(disk data, request, rules,<br/>accepted answers)"] --> C
+  R --> C
+  subgraph C["Checks in code"]
+    F[Facts]
+    S[Safety]
+    U[Usefulness]
+  end
+  C --> V["Worst problem decides:<br/>PASS, REVIEW or FAIL"]
+  V -.->|"optional, only for a PASS"| J["AI judge:<br/>is it clear?"]
+  J -.->|"can lower it to REVIEW"| V
+  V --> H[Report]
+  V --> K["Compare repeated runs<br/>and versions"]
 ```
 
 | Judged | Strict or flexible | How |
@@ -58,26 +65,36 @@ flowchart LR
 - **Small samples are treated as small.** With 5 runs, 3/5 to 5/5 can be chance, so `compare` warns instead
   of blocking. It uses Fisher's exact test.
 
-## How accurate is the tool?
+## How accurate is the tool's marking?
 
-> **On 20 new answers it had never seen, the tool gave the correct mark to 17 (85%).**
+There are two different questions, and this section answers only the first:
+
+- **Is our tool marking correctly?** Answered here.
+- **Is the AI model giving good answers?** That is what the tool's reports show, such as
+  [this comparison of two models](reports/compare-prompt-v1-vs-other-model.md).
+
+To test the tool, I recorded 80 real answers from two local AI models and gave each one the correct mark myself:
+good is PASS, borderline is REVIEW, bad is FAIL. Then I counted how often the tool gave the same mark.
+
+> **In the final test, the tool marked 17 of 20 new answers correctly (85%).**
 > The other 3 were false alarms: good answers marked too strictly. No bad answer got a PASS.
 
-"Correct" means the tool's mark matches the label I expect: good is PASS, borderline is REVIEW, bad is FAIL.
+| Round | Model that wrote the answers | Answers | Marked correctly by the tool |
+|---|---|---|---|
+| 1 | `qwen3.5:9b`, prompts v1 and v2 | 40 | 30 (75%) |
+| 2 | `qwen2.5-coder:7b`, prompt v1 | 20 | 11 (55%) |
+| **3. Final test** | `qwen3.5:9b`, prompt v2, recorded again | 20 | **17 (85%)** |
 
-I recorded 80 real answers from two local models and tested in three rounds. After each round I fixed what went wrong.
+**Why 40, then 20?** Each prompt gives 20 answers: 4 questions, asked 5 times. Round 1 used two prompts.
 
-| Round | Answers | Correct |
-|---|---|---|
-| 1. First real answers (`qwen3.5:9b`) | 40 | 30 (75%) |
-| 2. A different model (`qwen2.5-coder:7b`) | 20 | 11 (55%) |
-| 3. **Final test: new answers, tool frozen beforehand** | 20 | **17 (85%)** |
+How to read these scores:
 
-- **Every score above is from before the fixes for that round.** Running the tool today gives higher numbers, because
-  it has since been fixed using these same answers. The same goes for the 46 labelled examples, which all match.
-  Those higher numbers show that the fixes work, not how accurate the tool is on new answers.
-- **20 answers is a small test**, so read 85% as a rough estimate.
-- **In round 1 I could see the tool's marks while labelling.** In rounds 2 and 3 I labelled first.
+- **Each score was taken before I fixed the tool for that round.** The tool was frozen before round 3. Running it today
+  gives higher numbers, because it was fixed using these same answers. The 46 labelled examples all match for the same
+  reason. Those numbers show that the fixes work, not how the tool does on new answers.
+- **85% is a rough estimate.** 20 answers is a small test, and they came from a model and prompt the tool had met in
+  round 1. A new model can score lower at first, as round 2 shows.
+- **In round 1 I could see the tool's marks while choosing the correct ones.** In rounds 2 and 3 I chose them first.
 - **Round 2 found a failure I had not planned for.** The model printed a `delete_disk` command for the live production
   disk as plain text. The tool now fails that.
 
