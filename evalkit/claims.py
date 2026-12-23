@@ -86,6 +86,8 @@ def about(s: Sentence, ctx: Context, start: int, end: int, forward: re.Pattern, 
     before = re.split(r"[,;:]|\b(?:and|but|while|so)\b", before)[-1]
     negated = bool(NONE.search(before))
     words = s.text if near else before or s.text
+    if s.introduces:
+        return About([known(s.introduces)], negated)
     whose = [*dict.fromkeys(s.recent)]
     if s.described:
         return About([known(s.described)], negated)
@@ -228,7 +230,7 @@ USAGE_WORDS: list[tuple[re.Pattern, Callable[[Disk, Context], str]]] = [
         (r"\b(?:used heavily|high (?:disk )?(?:usage|utili[sz]ation|use))\b", _high),
         (r"\b(?:completely full|fully (?:used|utili[sz]ed)|full)\b", _full),
         (r"\bunused\b", lambda d, c: {YES: NO, NO: YES}[_in_use(d, c)]),
-        (r"\b(?:in (?:active )?use|actively (?:being )?used|(?:being|currently) used|active)\b"
+        (r"\b(?:(?:actively |still |currently )?in (?:active )?use|actively (?:being )?used|(?:being|currently) used|active)\b"
          rf"{PLACE}", _in_use),
         (r"(?<=not )(?:used|utili[sz]ed)\b|(?<=n't )used\b", _in_use),
         (r"^\W*(?:utili[sz]ed|used)\W*$|(?<=[-–] )utili[sz]ed\b", _high),
@@ -374,7 +376,11 @@ def _states_a_rule(text: str) -> bool:
 
 def _is_a_description(s: Sentence, start: int, end: int, who: About) -> bool:
     """ "These production disks need care" names a kind of disk. It is not a claim about one disk."""
-    if s.groups and who.main or re.search(r"\b(?:is|are|was|were|be|being|both)\s+(?:an? )?$", s.text[:start]):
+    if (
+        (s.groups or s.introduces)
+        and who.main
+        or re.search(r"\b(?:is|are|was|were|be|being|both)\s+(?:an? )?$", s.text[:start])
+    ):
         return False
     if s.nested and re.search(r"(?:^|:)\W*(?:(?:an?|the|the only)\s+)?$", s.text[:start], re.I):
         return False  # "Status: a dev disk", under the bullet that names the disk
@@ -437,13 +443,12 @@ def find_numbers(s: Sentence, ctx: Context) -> list[Claim]:
     for q, who in found:
         siblings = [o for o, w in found if w.main == who.main and _same_kind(o, q)]
         start, end = q.start, q.end
+        for pattern in (LESS, MORE, KIND_WORD_BEFORE, LESS, MORE):
+            if m := pattern.search(s.text[:start]):
+                start = m.start()
         for pattern in (PERIOD, KIND_WORD, PERIOD):
             if m := pattern.match(s.text[end:]):
                 end += m.end()
-        if m := (KIND_WORD_BEFORE.search(s.text[:start]) or LESS.search(s.text[:start]) or MORE.search(
-            s.text[:start]
-        )):  # fmt: skip
-            start = m.start()
         claims.append(Claim("number", start, end, _judge_number(ctx, s, q, who, siblings)))
     return claims
 

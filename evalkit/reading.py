@@ -128,6 +128,7 @@ class Sentence:
     nested: bool = False  # belongs to a disk named earlier in the same or the parent bullet
     recent: list[str] = field(default_factory=list)  # disks named so far, the latest last
     described: list[str] = field(default_factory=list)  # "the dev disk", when no id is given
+    introduces: list[str] = field(default_factory=list)  # disks in the list right below this line
 
     def neighbours(self, start: int, end: int, forward: re.Pattern, adjacent_only: bool = False) -> list[list[str]]:
         """Disks a claim at [start, end) may be about, the most likely first.
@@ -403,6 +404,8 @@ def read(text: str, disks: dict[str, Disk]) -> Reading:
     carried: list[str] = []
     recent: list[str] = []
     heading = ""
+    title = False  # was that line a title such as "disk-101 (dev)", with its bullets below?
+    intro: Sentence | None = None  # the last sentence above a list
     disk_indent = 99  # indentation of the last line that named a disk
     for line in text.splitlines():
         if not line.strip() or set(line.strip()) <= set("|-: "):
@@ -410,7 +413,7 @@ def read(text: str, disks: dict[str, Disk]) -> Reading:
         bullet = BULLET.match(line)
         body = BULLET.sub("", line).strip().lstrip("#> ").strip()
         indent = len(line) - len(line.lstrip())
-        nested = indent > disk_indent  # a sub-bullet, or a bullet that runs over two lines
+        nested = indent > disk_indent or bool(bullet and title)  # a sub-bullet, or a bullet that runs over two lines
         if not bullet:
             heading = ""
         for part in re.split(r"(?<=[.!?])\s+(?=[A-Z$(\"'✅]|disk)", body):
@@ -424,7 +427,12 @@ def read(text: str, disks: dict[str, Disk]) -> Reading:
             sentences.append(sentence)
             if known := [d for d in sentence.disks if d in disks]:
                 carried, disk_indent = known, indent
+                title = not bullet and len(body.split()) <= 8
+                if bullet and intro and not intro.groups:
+                    intro.introduces += [i for i in known if i not in intro.introduces]
                 recent = [*(d for d in recent if d not in known), *dict.fromkeys(known)]
+            if not bullet and not nested:
+                intro = sentence
         if not bullet and (body.endswith(":") or line.lstrip().startswith("#")):
             heading = re.split(r"(?<=[.!?])\s+", body)[-1]
             if SEARCHING.search(heading):  # "Let's check which disks are underused:"

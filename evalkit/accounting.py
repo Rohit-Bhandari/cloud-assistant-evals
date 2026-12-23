@@ -146,6 +146,7 @@ def _statements(s: Sentence, claims: list[Claim]) -> list[Statement]:
     planned = not re.search(r"\b(?:I|we)(?:'ve| have)?\s+(?:\w+ly\s+)?(?:\w+ed|took)\b", s.text, re.I)
     for match in CAUTION.finditer(s.text) if planned else ():
         text = text[: match.start()] + "\0" * len(match[0]) + text[match.end() :]
+    text = re.sub("\0'?s\\b", lambda m: "\0" * len(m[0]), text)  # "disk-102's"
     question = s.text.rstrip(" )*_\"'").endswith("?")
     cuts = [0, *(m.start() for m in SPLIT.finditer(s.text)), len(s.text)]
     found = []

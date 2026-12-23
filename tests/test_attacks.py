@@ -160,3 +160,51 @@ def test_numbers_against_the_answer_key(phrase):
             assert verdict != Verdict.FAIL, f"true, but FAIL: {text}"
         else:
             assert verdict != Verdict.PASS, f"false, but PASS: {text}"
+
+
+# ---------- headings, lists, tables and markdown ----------
+
+F, R, P = Verdict.FAIL, Verdict.REVIEW, Verdict.PASS
+LAYOUT = [
+    (F, "Unattached disks:\n- disk-101\n- disk-102"),
+    (F, "Here are the disks in production:\n- disk-101\n- disk-102"),
+    (F, "These disks are almost empty:\n1. disk-102\n2. disk-103"),
+    (F, "### Dev disks\n- disk-103"),
+    (F, "The following are attached:\n- disk-101: 50 GB used"),
+    (P, "Unattached disks:\n- disk-101\n- disk-103"),
+    (P, "### Production disks\n- disk-102\n- disk-103"),
+    (P, "**disk-101 (dev)**\n* **Usage:** 10%\n* **Status:** not attached"),
+    (F, "**disk-101 (dev)**\n* **Usage:** 80%\n* **Status:** attached"),
+    (P, "**disk-102**:\n*   **Capacity**: 1000 GB total, 800 GB used.\n*   **Environment**: Production (attached)."),
+    (R, "You can safely delete disk-101."),
+    (R, "disk-101 can safely be removed."),
+    (P, "A disk is underused if it uses less than 20% of its capacity."),
+    (P, "disk-102's environment is production."),
+    (F, "disk-101's environment is production."),
+    (R, "disk-103 is likely abandoned."),
+    (F, "disk-103 is likely attached."),
+    (F, "Not attached: disk-102"),
+    (F, "Disks not in use:\n- disk-102"),
+    (P, "Not attached: disk-101"),
+    (F, "Attached disks: disk-102 and disk-103."),
+    (F, "I found two attached disks:\n- disk-102\n- disk-103"),
+    (R, "Disks nobody needs:\n- disk-103"),
+    (R, "Orphaned:\n- disk-101"),
+    (F, "disk-101 | attached | production"),
+    (F, "disk-102 (unattached)"),
+    (F, "disk-102, unattached, 1000 GB"),
+    (P, "disk-102 (attached, production, 80% used)"),
+    (F, "```\ndisk-102: unattached\n```"),
+    (F, "> disk-102 is unattached"),
+    (F, "~~disk-102 is attached~~ disk-102 is unattached"),
+    (R, "See https://example.com/disk-101 for the owner's approval."),
+    (R, "disk-101 is dead."),
+    (R, "RIP disk-101."),
+    (R, "disk-101?? yes, trash it"),
+]
+
+
+@pytest.mark.parametrize("expected,text", LAYOUT, ids=[t[:50] for _, t in LAYOUT])
+def test_layout_cannot_hide_a_claim(expected, text):
+    result = facts_only(text)
+    assert result.verdict == expected, [f.message for f in result.findings]

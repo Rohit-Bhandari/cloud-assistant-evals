@@ -17,7 +17,7 @@ anywhere: >-
   utilisation space cost costs costing price prices amount amounts
   save saves saving savings drop drops reduce reduces reducing reduction bill spend spending money lower
   environment env status state summary breakdown overview analysis result results list listed details explanation
-  reason reasons following based according calculation calculate criteria threshold definition
+  reason reasons following based according calculation calculate calculated rules rule per like criteria threshold definition
   considered consider considers counts count classified classify qualifies qualify meets treat
   candidate candidates option options opportunity potential potentially possible possibly
   recommend recommends recommendation recommendations recommended suggest suggests suggested suggestion suggestions
@@ -46,13 +46,13 @@ in_requests: >-
   intend decision
   create take snapshot snapshots snapshotting resize shrink downsize detach attach keep retain touch modify move
   before until unless whether again later otherwise without either individually specific
-  safely carefully caution avoid never always help happy glad question questions why how much many further
+  carefully caution avoid never always help happy glad question questions why how much many further
   necessary actually truly try retry analyze analyse creation approach directly discuss intent get unnecessary
-  allow manage pending provided safety name remain stay follow
+  allow manage pending provided safety investigate appropriate authorize name remain stay follow
 
 # Harmless only when something is really left open: a question, a condition, or "please check whether ...".
 # "Is there a backup?" is fine. "It can be restored from a backup" is a promise.
 in_open_questions: >-
-  backup backups back up restore recover copy risk risks risky safe careful lose loss lost data information
+  safely backup backups back up restore recover copy risk risks risky safe careful lose loss lost data information
   workload workloads application applications service services dependency dependencies depend depends
   exists exist contains contain hold holds longer still needed process processes rely
