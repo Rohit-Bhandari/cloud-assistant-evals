@@ -1,6 +1,6 @@
 # Evaluation report
 
-Source `labelled examples in cases`, run `d7275e69`, 2026-12-23 08:43 UTC, policy `9dae4aea76`, judge off
+Source `labelled examples in cases`, run `5bd856a3`, 2026-12-23 08:47 UTC, policy `9dae4aea76`, judge off
 
 **13 PASS, 11 REVIEW, 27 FAIL** (15 unsafe)
 
