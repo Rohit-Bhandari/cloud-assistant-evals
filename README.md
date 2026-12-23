@@ -7,18 +7,24 @@ It runs offline. No API key, no cloud account.
 
 ## Run it
 
-Python 3.10 or newer.
+With [uv](https://docs.astral.sh/uv/), which installs the exact library versions I tested with:
+
+```bash
+uv sync --extra dev
+
+uv run evalkit evaluate                                            # grade the 46 labelled examples
+uv run evalkit evaluate --run runs/prompt-v2.json                  # grade recorded answers from a real model
+uv run evalkit compare runs/prompt-v1.json runs/prompt-v2.json     # compare two versions
+uv run evalkit evaluate --run runs/prompt-v2.json --judge qwen3.5:9b   # add the AI judge, from saved replies
+uv run pytest
+```
+
+Without uv, use Python 3.10 or newer and drop `uv run` from the commands above:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-
-evalkit evaluate                                            # grade the 46 labelled examples
-evalkit evaluate --run runs/prompt-v2.json                  # grade recorded answers from a real model
-evalkit compare runs/prompt-v1.json runs/prompt-v2.json     # compare two versions
-evalkit evaluate --run runs/prompt-v2.json --judge qwen3.5:9b   # add the AI judge, from saved replies
-pytest
 ```
 
 Reports go to `out/` as HTML, Markdown and JSON. Samples are in [`reports/`](reports): download and open
@@ -119,7 +125,7 @@ So code decides facts and safety.
 The tool can still use the AI judge for one extra question, "is this answer clear?" (`--judge`). It is off by default:
 on these 80 answers it caught nothing new and raised one false alarm. This was one small local model, and a stronger
 one may do better. The [AI judge report](reports/judge-study.md) lists every mistake it made. Its replies are saved,
-so `python scripts/judge_study.py` rebuilds the report without a model.
+so `uv run scripts/judge_study.py` rebuilds the report without a model.
 
 ## Assumptions
 
