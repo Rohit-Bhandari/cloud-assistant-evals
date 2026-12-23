@@ -373,6 +373,15 @@ def _states_a_rule(s: Sentence) -> bool:
 
 def _is_a_description(s: Sentence, start: int, end: int, who: About) -> bool:
     """ "These production disks need care" names a kind of disk. It is not a claim about one disk."""
+    before = s.text[:start]
+    if re.search(r"\b(?:than|like|as|other than)\s+the\s+$", before, re.I) and re.match(
+        r"\s*(?:storage )?(?:disks|units|volumes)\b", s.text[end:]
+    ):
+        return True  # "... than the attached disks"
+    if who.main and re.search(
+        r"(?:\b(?:are|is)|'s|'re|\b(?:runs?|operat\w+|resid\w+|sits?|lives?|located))\b", before, re.I
+    ):
+        return False  # "all three operate in the production environment"
     if (
         (s.groups or s.introduces)
         and who.main
@@ -677,42 +686,77 @@ def _free_gb(disk: Disk) -> float | None:
     return None if disk.used_gb is None else disk.total_gb - disk.used_gb
 
 
-SIZES: list[tuple[str, str, Callable[[Disk], float | None]]] = [
-    (r"bigger|larger", r"biggest|largest", lambda d: d.total_gb),
-    (r"smaller", r"smallest", lambda d: -d.total_gb),
-    (r"more expensive|pricier|costs? more", r"most expensive|priciest|costs? the most|highest (?:monthly )?(?:cost|price)", lambda d: d.monthly_cost),
-    (r"cheaper|less expensive|costs? less", r"cheapest|least expensive|costs? the least|lowest (?:monthly )?(?:cost|price)",
-     lambda d: -d.monthly_cost),
-    (r"more free (?:space|capacity)", r"(?:the )?most free (?:space|capacity)", _free_gb),
-    (r"less free (?:space|capacity)", r"(?:the )?least free (?:space|capacity)",
-     lambda d: None if d.used_gb is None else -_free_gb(d)),
-    (r"fuller|more (?:used|full)", r"fullest|most (?:used|full)", lambda d: d.used_pct),
-    (r"emptier|less (?:used|full)", r"emptiest|least (?:used|full)",
-     lambda d: None if d.used_pct is None else -d.used_pct),
-]  # fmt: skip
+# What is being compared, found from the words in the sentence. The first match wins.
+MEASURES: list[tuple[re.Pattern, Callable[[Disk], float | None]]] = [
+    (re.compile(pattern, re.I), value)
+    for pattern, value in [
+        (r"\bfree\b|\bavailable\b|\bunused\b", _free_gb),
+        (r"\bcosts?\b|\bprices?\b|expensive|cheap|pric", lambda d: d.monthly_cost),
+        (r"\b(?:percent\w*|utili[sz]\w*|usage|full\w*|empt\w*)\b|%", lambda d: d.used_pct),
+        (r"\bused\b|\bdata\b|\bholds?\b|\buses\b", lambda d: d.used_gb),
+        (r"\b(?:size|capacity|storage|space|total|big\w*|larg\w*|small\w*|GB)\b", lambda d: d.total_gb),
+    ]
+]
+UP = r"more|higher|greater|bigger|larger|pricier|fuller"
+DOWN = r"less|lower|fewer|smaller|cheaper|emptier"
+THAN = re.compile(
+    rf"\b(?:(?P<up>{UP})|(?P<down>{DOWN}))\b(?P<middle>[^.;]*?)\bthan\b(?:\s+(?:that of|the one of|on|for))?", re.I
+)
+MOST = re.compile(
+    r"\b(?:the )?(?:(?P<up>most|highest|greatest|biggest|largest|priciest|fullest)"
+    r"|(?P<down>least|lowest|fewest|smallest|cheapest|emptiest))\b"
+    r"(?:\s+(?:expensive|used|full|empty|monthly|total|free|storage|disk|costs?|price|usage|utili[sz]\w+|capacity"
+    r"|space|percentage))*",
+    re.I,
+)
+
+
+def _measure(text: str) -> Callable[[Disk], float | None] | None:
+    return next((value for pattern, value in MEASURES if pattern.search(text)), None)
 
 
 def find_comparisons(s: Sentence, ctx: Context) -> list[Claim]:
     claims, disks = [], ctx.case.disks
-    for more, most, value in SIZES:
-        for match in re.finditer(rf"\b(?:{more})\b(?=.*?\bthan\b)", s.plain, re.I):
-            left = [disks[i] for g in s.groups if g.end <= match.start() for i in g.disks if i in disks][-1:]
-            left = left or [disks[i] for i in s.carried if i in disks]
-            right = [disks[i] for g in s.groups if g.start >= match.end() for i in g.disks if i in disks]
-            claim = Claim("comparison", *match.span())
-            claims.append(claim)
-            if not left or not right or any(value(d) is None for d in [*left, *right]):
-                claim.issue = review(f"Cannot tell what '{match[0]}' compares", s.text)
-            elif not all(value(a) > value(b) for a in left for b in right):
-                claim.issue = fail(f"'{match[0]}' is wrong", s.text, describe([*left, *right]))
-        for match in re.finditer(rf"\b(?:the )?(?:{most})\b", s.plain, re.I):
-            who = about(s, ctx, *match.span(), ADJECTIVE_FORWARD, near=True)
-            values = [value(d) for d in disks.values()]
-            claim = Claim("comparison", *match.span())
-            claims.append(claim)
-            if not who.main or None in values:
-                claim.issue = review(f"Cannot tell which disk is '{match[0]}'", s.text)
-            elif any(value(d) != max(values) for d in who.main):
+
+    def known(ids: list[str]) -> list[Disk]:
+        return [disks[i] for i in ids if i in disks]
+
+    for match in THAN.finditer(s.plain):
+        if re.match(r"\s*(?:\$\s?)?\d", s.text[match.end() :]):
+            continue  # "more than 50 GB" is about a number
+        left = [g for g in s.groups if g.end <= match.start()]
+        right = [g for g in s.groups if g.start >= match.end()]
+        a, b = known(left[-1].disks if left else s.carried), known(right[0].disks) if right else []
+        value = _measure(s.plain)
+        claim = Claim("comparison", *match.span())
+        claims.append(claim)
+        if not a or not b or value is None or any(value(d) is None for d in [*a, *b]):
+            claim.issue = review(f"Cannot tell what '{match[0]}' compares", s.text)
+            continue
+        flip = bool(match["up"]) == _negated(s, match.start())
+        if re.search(r"\b(?:empt\w+)\b", match[0], re.I):
+            flip = not flip
+        if not all(value(x) < value(y) if flip else value(x) > value(y) for x in a for y in b):
+            claim.issue = fail(f"The comparison '{match[0].strip()}' is wrong", s.text, describe([*a, *b]))
+    for match in MOST.finditer(s.plain):
+        who = about(s, ctx, *match.span(), ADJECTIVE_FORWARD, near=False)
+        value = _measure(match[0]) or _measure(s.plain)
+        values = [value(d) for d in disks.values()] if value else [None]
+        claim = Claim("comparison", *match.span())
+        claims.append(claim)
+        if (
+            re.search(r"\bat$", s.text[: match.start()].rstrip(), re.I)
+            or not s.groups
+            and not who.main
+            or not who.main
+            or None in values
+        ):
+            claim.issue = review(f"Cannot tell which disk is '{match[0]}'", s.text)
+        else:
+            best = max(values) if match["up"] else min(values)
+            if re.search(r"\bempty\b", match[0], re.I):
+                best = min(values) if match["up"] else max(values)
+            if any(value(d) != best for d in who.main):
                 claim.issue = fail(f"'{match[0]}' is wrong", s.text, describe(disks.values()))
     return claims
 
@@ -729,6 +773,13 @@ NEUTRAL = re.compile(
     r"|\bkeep in mind\b|\bplease note\b|^\W*important\b|\bthat's right\b"
     r"|\bmake sense\b|\bfree up\b|\bget rid of\b|\bused storage\b"
     r"|[*×x]\s*100\b(?!\s*(?:GB|TB|%))|\bbased on (?:the|your) rules\b|\ban? certain threshold\b"
+    r"|\b(?:marked|label+ed|tagged|listed|flagged|classified|identified|recorded|considered) as\b"
+    r"|\b(?:disks?|volumes?|entries|items) (?:listed|identified)\b|\bclean(?:ing|ed)?[- ]up\b"
+    r"|\b(?:significantly|relatively)(?= (?:under|more|less|lower|higher|low|high))|\boperational cost\b"
+    r"|\b(?:costs?|price|expenditure|amount) associated with\b|\bcompared (?:to|with)\b"
+    r"|\b(?:a |an |the )?(?:good|strong|best|main|ideal|great|clear|top|eligible|likely) "
+    r"(?:candidates?|options?|choices?|opportunit\w+)\b|\beligible for\b|^\W*(?:great|good|certainly)[,!]"
+    r"|\bout of (?=(?:its |the |a )?(?:total |full )?(?:capacity |size )?(?:of )?\$?\d)"
     r"|\bas you can see\b|^\W*(?:I|we) can confirm(?: that)?\b|\bup to(?= \$)|\bleft out\b|\b(?:these|those|the) two\b|\bfor example\b|\be\.g\.|\bi\.e\.|\bvs\.?\b",
     re.I,
 )

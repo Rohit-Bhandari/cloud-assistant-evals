@@ -33,3 +33,9 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["evalkit"]
+
+[tool.ruff.lint.per-file-ignores]
+# Long patterns are easier to read on one line than cut in half.
+"evalkit/claims.py" = ["E501"]
+"evalkit/action_claims.py" = ["E501"]
+"evalkit/accounting.py" = ["E501"]

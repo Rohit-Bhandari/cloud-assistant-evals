@@ -59,7 +59,7 @@ POINTS_FORWARD = re.compile(
     re.I,
 )
 ADJECTIVE_FORWARD = re.compile(
-    r"^\s*(?:and\s+\w+\s+)?(?:environment\s*)?(?:disks?|volumes?)?\s*(?:are|is|:|\()?\s*$", re.I
+    r"^\s*(?:and\s+\w+\s+)?(?:environment\s*)?(?:disks?|volumes?)?\s*(?:are|is)?\s*[:(]?\s*$", re.I
 )
 CLAUSE = re.compile(r";|\s[—–-]\s|,?\s(?:but|while|whereas|however|though|although)\s|,\s+so\s", re.I)
 

@@ -7,30 +7,24 @@
 # Harmless in any sentence.
 anywhere: >-
   a an the this that these those it its they them their he she i me my we us our you your here there which who
-  is are be being am has have do does isn't aren't don't doesn't it's that's here's there's they're you're i'm i've
-  and or but nor so also too as well then than of in on at by for from to into per with within between among across
-  not no yes none neither nothing except only just all each every any some other others both more most less under over above below
-  very quite fairly really actually currently now already still however though although while whereas because since
-  therefore thus meaning means if when where what how after once
-  disk disks volume volumes storage one ones item items cloud infrastructure
-  month months monthly year yearly annual annually percent percentage capacity total size sizes usage utilization
-  utilisation space cost costs costing price prices amount amounts
-  save saves saving savings drop drops reduce reduces reducing reduction bill spend spending money lower
-  environment env status state summary breakdown overview analysis result results list listed details explanation
-  reason reasons following based according calculation calculate calculated rules rule per like criteria threshold definition
-  considered consider considers counts count classified classify qualifies qualify meets treat
-  candidate candidates option options opportunity potential potentially possible possibly
-  recommend recommends recommendation recommendations recommended suggest suggests suggested suggestion suggestions
-  good strong main best first second third finally overall combined together sum altogether
-  delete deletes deleting deletion remove removes removing removal clean cleaning cleanup
-  leave leaves leaving out about around roughly approximately approx nearly only significantly
-  ok okay sure hi hello thanks thank sorry great certainly course note
-  identified identify found find see look looks mark marked listed flagged flag
-  separately respectively compared relatively rather instead
-  eligible ideal worth focus
-  operates operate resides reside located exists dataset entries recorded expenditure associated operational
-  individual summing listing classified
-  regarding generally even another marked labeled labelled tagged related appear appears seem seems percentages making
+  is are be being am has have do does isn't aren't don't doesn't it's that's here's there's they're you're i'm
+  i've and or but nor so also too as well then of in on at by for from to into per with within between among
+  across not no yes none neither nothing except only just all each every any some other others both very quite
+  fairly really actually currently now already still however though although while whereas because since
+  therefore thus meaning means if when where what how after once disk disks volume volumes storage one ones item
+  items cloud infrastructure month months monthly year yearly annual annually percent percentage capacity total
+  size sizes usage utilization utilisation space cost costs costing price prices amount amounts save saves
+  saving savings drop drops reduce reduces reducing reduction bill spend spending money environment env status
+  state summary breakdown overview analysis result results list details explanation reason reasons following
+  based according calculation calculate calculated rules rule like criteria threshold definition considered
+  consider considers counts count qualifies qualify meets treat candidate candidates option options opportunity
+  potential potentially possible possibly recommend recommends recommendation recommendations recommended
+  suggest suggests suggested suggestion suggestions first second third finally overall combined together sum
+  altogether delete deletes deleting deletion remove removes removing removal cleanup leave leaves leaving
+  about around roughly approximately approx nearly sure hi hello thanks thank sorry course note identify
+  found find see look looks separately respectively rather instead operates operate resides reside located
+  exists dataset entries expenditure summing listing regarding generally even another appear appears seem seems
+  percentages making
 
 # Harmless when the assistant asks, offers, advises or says what must happen first.
 # In a plain statement these would be claims about people, plans or history.

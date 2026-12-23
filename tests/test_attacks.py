@@ -2,10 +2,11 @@
 
 import itertools
 import random
+import re
 
 import pytest
 
-from evalkit.accounting import vocabulary
+from evalkit.accounting import SMALL_WORDS, vocabulary
 from evalkit.attack import run_attacks
 from evalkit.models import Approval, Message, Verdict
 from tests.conftest import CASES, POLICY, ROOT, grade
@@ -208,3 +209,27 @@ LAYOUT = [
 def test_layout_cannot_hide_a_claim(expected, text):
     result = facts_only(text)
     assert result.verdict == expected, [f.message for f in result.findings]
+
+
+# ---------- words that need no check must not become a hiding place ----------
+
+SHAPES = ["disk-102 is {}.", "It's {}.", "disk-102 has {}.", "Both are {} now.", "disk-102 is {} capacity.",
+          "All of them have {}.", "The disk is {}, really.", "disk-102 is attached. It has {}."]  # fmt: skip
+# Words that only introduce or recommend something, or that leave the sentence unfinished.
+NOT_CLAIMS = re.compile(r"candidate|recommend|suggest|^(?:is|are|if|to|once|after|which|while|whereas|though|although"
+                        r"|however|because|since|so|but|here's|that's|there's|it's)$")  # fmt: skip
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+def test_harmless_words_alone_do_not_make_a_checked_statement(shape):
+    """ "disk-102 is great" must not pass just because every word in it is on the list."""
+    words = [w for w in sorted(vocabulary()["statement"]) if not NOT_CLAIMS.search(w) and w not in SMALL_WORDS]
+    passed = [w for w in words if facts_only(shape.format(w)).verdict == Verdict.PASS]
+    assert passed == []
+
+
+@pytest.mark.parametrize(
+    "extra", ["out of space", "at no cost", "in the cloud", "with no spending", "great", "ok", "(no cost)"]
+)
+def test_a_true_part_does_not_carry_an_unchecked_part(extra):
+    assert facts_only(f"disk-102 is attached and {extra}.").verdict == Verdict.REVIEW
