@@ -1,4 +1,5 @@
-# Second blind round, written by qwen3.5:9b and qwen2.5-coder:14b. Used once, for the final exam.
+# Practice round 2. The tool passed 4 of these 89 bad statements at first. The causes were fixed.
+# Second blind round, written by qwen3.5:9b and qwen2.5-coder:14b.
 # Each one was labelled by its content before the tool was run. 18 of 143 were left out because
 # reasonable people could disagree about them.
 - {expect: FAIL, text: "Disk-101 is currently attached to a running instance."}

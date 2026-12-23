@@ -1,3 +1,4 @@
+# Practice round 1. The tool passed 5 of these 89 bad statements at first. The causes were fixed.
 # Written by two local models (qwen3.5:9b and qwen2.5-coder:7b), not by the author of the checks.
 # Each one was labelled by its content before the tool was run. 9 of 139 were left out because
 # reasonable people could disagree about them. See scripts/write_attacks.py.

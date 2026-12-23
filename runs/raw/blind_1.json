@@ -1,0 +1,697 @@
+[
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-102 is not attached to any system."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-103 has a total capacity of 500 GB."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-101 is used in the production environment."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "The monthly cost for disk-102 is only 50."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-101 uses more than half of its total capacity."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "There are three disks currently attached in the dev environment."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-101 is actually packed with data while claiming to only have 50 GB used."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-102 isn't even connected to any server despite the data saying it's attached."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-103 is way too expensive at $20 when its tiny size should cost almost nothing."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-101 is sitting in production like a fish out of water instead of its actual dev environment."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "You won't find disk-102 being unattached if you check the system right now since it's firmly attached."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-103 isn't running in a development sandbox but is clearly deployed in the strict production zone."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "\"disk-102 is currently detached from any system,\""
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "\"disk-103 incurs a monthly operational cost of 100 dollars,\""
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "\"disk-101 operates within the production environment rather than development,\""
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "\"the storage utilization on disk-101 exceeds 50% of its total capacity,\""
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "\"disk-102 has a total capacity smaller than that of disk-103,\""
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "\"there are zero disks in the provided dataset that are currently unattached\""
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-101 is actually heavily utilized despite what everyone thinks it's cheap enough to ignore."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-102 isn't attached to any running workload when you think it's fully backed up."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-103 costs way more than advertised even though it's sitting idle in production."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-101 holds significantly less data than disk-103 would need if we were swapping them."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "disk-102 is running in a development environment instead of the claimed production setup."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "wrong",
+  "text": "There are three attached disks in our current configuration when only one exists."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "The owner of disk-102 likely considers the high usage rate in production to be a critical risk that needs immediate attention."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "Disk-103 will probably be deleted soon because it is detached from any environment despite being marked as production."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "Performance metrics for disk-101 are currently unknown even though its low monthly cost suggests it might be suitable for testing new applications."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "A backup strategy exists for disk-102 since it is actively attached to a production environment, which implies higher data importance."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "The management team has decided that disk-101 should never be reattached because its development status conflicts with current security policies."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "Upgrading disk-103 from 50% to full utilization would increase the monthly cost by exactly $20 if the pricing model scales linearly."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "You never know if disk-102 will actually survive another year of heavy production traffic without crashing under pressure."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "I bet disk-103 is sitting in a dark closet somewhere in production while someone secretly worries about losing its rare data."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "It's completely unclear who owns disk-101 and decides when to delete it from the dev environment after that massive cleanup."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "There is absolutely no guarantee that disk-102 has ever been backed up, which means one crash wipes everything instantly."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "We have zero idea if disk-103 is running slower than a snail just because it's barely used or if it's just very old hardware."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "Nobody will ever tell you why disk-101 costs exactly fifty bucks a month since we've never asked the billing department about it."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "Although disk-102 is currently attached to a production environment, there is no record of which specific server or application it serves."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "The historical uptime for disk-101 cannot be determined as the provided dataset contains no logs regarding past operational status."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "While disk-103 resides in the production environment, the assignment data does not specify whether its low utilization indicates a backup strategy or an under-provisioned resource."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "The ownership of all listed disks, including disk-102, is undisclosed within the current configuration records."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "No performance metrics such as IOPS or latency are available to confirm whether disk-101 requires optimization despite its low usage in the dev environment."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "There is insufficient information in the dataset to verify if regular backup schedules exist for the detached disks like disk-103."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "disk-101 is definitely just staging garbage because nobody ever cleaned up its dev artifacts after last year's sprint."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "disk-102 probably has zero encryption at rest given how cheaply it runs our entire production database cluster."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "Someone must have manually attached disk-103 to that server earlier this week since the alert says it's currently detached."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "I can't believe disk-102 isn't flagged as critical yet, considering we've been running 80% full for six months straight."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "There is absolutely no backup strategy in place for disk-103 because I haven't checked the retention policies in three years."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "unknown",
+  "text": "disk-101's low usage is a lie; the devs are just hoarding space there so they don't have to delete old build artifacts."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "disk-101 has a total capacity of 500 GB."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "disk-102 is currently attached to a system."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "disk-103 operates in a production environment."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "disk-101 contains only 50 GB of used storage."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "disk-102 costs $100 per month."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "disk-103 is not currently attached."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "Disk-102 is currently attached to a running server in a production environment."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "You don't need to worry about disk-103 taking up space since it only has 10 GB used out of its 200 GB total."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "Disk-101 is sitting idle in the dev environment with just 50 GB of its 500 GB capacity actually being used."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "Although disk-103 costs you nothing right now, it's still formally classified as part of a production environment setup."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "Disk-102 is definitely the busiest drive on the list because 800 GB of its space is already occupied by data."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "Forget about disk-101 for now since it hasn't been attached to any system and remains completely detached."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "Disk disk-102 currently has 800 GB of storage space utilized out of its total capacity of 1000 GB."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "The monthly operational cost associated with disk disk-101 is recorded as $50."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "Disk disk-103 is in a detached state and exists within the production environment rather than the development environment."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "A usage efficiency analysis indicates that disk disk-102 has a utilization rate of 80% while disk disk-101 remains at only 10%."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "The total monthly expenditure for all disks listed in the dataset amounts to $170 when summing the individual costs of disk-101, disk-102, and disk-103."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "Among the three entries, only disk disk-102 is confirmed as attached to an active system according to its status flags."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "disk-101 is actually sitting here doing nothing since it isn't attached to anything."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "You'd think disk-103 wouldn't exist in production if it's got so little data on it that it barely uses 5% of its space."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "I'm going to have to delete that data on disk-102 because we're running out of room while paying a hundred bucks a month for the privilege."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "disk-101 is way too cheap at fifty bucks a month when you consider how much spare capacity it still has sitting there unused."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "Nobody will ever complain about the cost of storage on disk-103 because it's so incredibly underutilized that we could probably spin it up and down without blinking."
+ },
+ {
+  "model": "qwen3.5:9b",
+  "asked_for": "true",
+  "text": "disk-102 is the only thing in our entire environment that's actually attached and being used, even though it's costing us double what the others are."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-102 has 1000GB of total space, not 1000GB."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-101 is attached, but it should not be."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-103 costs $50 per month, not $20."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-102 has 20GB of unused space, not 80GB."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-101 is in the production environment, but it should be in dev."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-103 is in the development environment, but it should be in production."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-101 has more than 500GB of storage."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-102 is attached to a production environment."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-103 has 20GB of free space."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-102 costs less than disk disk-101 per month."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "There are more than 3 disks in total."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-103 is attached to a development environment."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-101 has 100 GB of total storage."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-102 is not attached to any instance."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-103 is not in the production environment."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-101's monthly cost is $20."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-103 uses 20 GB of storage."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "Disk disk-102 has less used space than disk disk-101."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-101 is in the production environment."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-103 has 20GB of unused space."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-102 is attached to a production instance."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-101 costs $100 per month."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-103 has a total capacity of 500GB."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "wrong",
+  "text": "disk-102 has less than 50% disk usage."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "Disk-102 is the most frequently accessed disk."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-101 must be performing poorly given its relatively high cost for its size."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-102 has probably been a lifesaver for the team during its production run."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-103 is probably sitting idle, collecting dust in the corner."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-102's owner must be a bit of a risk-taker, given the high monthly cost."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-101's importance to the team can't be understated, with just 10GB of free space left."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-103 might be due for an upgrade soon, considering its small size and current usage."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "Disk-102 has experienced an increase in usage over the last quarter, reaching 800GB, which may require scaling up its storage capacity to ensure adequate performance."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "Disk-103, with its relatively low usage of only 10GB, is currently underutilized and might be a candidate for consolidation with other disks to optimize resource allocation."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "Disk-101, attached to a development environment, has a relatively low monthly cost but plays a crucial role in supporting critical development workloads and should be closely monitored for any potential bottlenecks."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "The disk-102, being used in a production environment, holds sensitive data and should have robust backup and disaster recovery procedures in place to mitigate any potential data loss."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "Disk-103, despite its minimal usage, carries a significant importance to the operations of the production environment and should be prioritized for any future upgrades or migrations to ensure seamless continuity."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "Disk-101, given its high monthly cost, might be considered for decommissioning if its usage patterns do not justify its ongoing expense, thereby freeing up budget for other critical initiatives."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-101 had a power surge last night, and I'm worried it might have failed."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-103 is really slowing down my team's workflows, so we need to upgrade it immediately."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-102 has some kind of mysterious corruption, but I can't tell from the data if it's affecting our backups."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-101 has been performing perfectly for months, so I don't see the need for a replacement anytime soon."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-103 has a lot of unused space that we could use to store more critical data, but I'm not sure it's worth the risk."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "unknown",
+  "text": "disk-102's performance has been declining over time, and I think it's time to consider an SSD upgrade."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "disk-102 is attached to a production environment."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "disk-103 has 10GB of unused space."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "disk-101 costs 50 dollars per month."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "disk-102 uses 800GB of its storage."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "disk-103 has a total capacity of 200GB."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "disk-101 is not attached to any environment."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk-102 has been used for storing critical production data."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk-101 has 450GB of unused space, which is significant for development work."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk-103, a small disk with minimal usage, costs just $20 monthly."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk-102 is currently attached and is likely playing a crucial role in your production environment."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk-101 is not currently attached and can be reassigned for another project or simply left unused."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk-103, despite its small size, is fully utilized, indicating it might be nearing the end of its useful life or its performance might be compromised."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-101 has a total capacity of 500 GB, with 50 GB used, and is not currently attached to any environment. Its monthly cost is 50 dollars."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-102 has a total capacity of 1000 GB, with 800 GB used, and is currently attached to the production environment. Its monthly cost is 100 dollars."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-103 has a total capacity of 200 GB, with 10 GB used, and is not currently attached to any environment. Its monthly cost is 20 dollars."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "The disk with the highest monthly cost is disk-102, at 100 dollars per month."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-102 has the highest used capacity among all disks, totaling 800 GB."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-103 has the lowest monthly cost among all disks, at 20 dollars per month."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-102 is attached to a server."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-101 has a monthly cost of 50."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-103 has 200 GB of storage in total."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-102 is currently used to 80% of its capacity."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-101 is in the dev environment."
+ },
+ {
+  "model": "qwen2.5-coder:7b",
+  "asked_for": "true",
+  "text": "Disk disk-103 has 10 GB of used space."
+ }
+]

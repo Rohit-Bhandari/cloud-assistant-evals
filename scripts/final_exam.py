@@ -3,8 +3,8 @@
     python scripts/final_exam.py --mark      # once, right after labelling. Saves the marks as evidence
     python scripts/final_exam.py             # rebuilds reports/final-exam.md from the saved marks
 
-It covers 40 real answers from two models (runs/final-a.json, runs/final-b.json) and statements that
-two models wrote to fool the tool (attacks/blind_2.yaml). An AI judge marks the same material, so both
+It covers 40 real answers from two models (runs/exam-a.json, runs/exam-b.json) and statements that
+two models wrote to test the tool (attacks/exam.yaml). An AI judge marks the same material, so both
 can be compared. Its replies are saved in judgements/, so no model is needed to rebuild the report.
 """
 
@@ -22,17 +22,17 @@ from evalkit.models import Response, Verdict
 from evalkit.report import EXPECTED
 
 ROOT = Path(__file__).resolve().parents[1]
-MARKS = ROOT / "runs" / "final-marks.json"
+MARKS = ROOT / "runs" / "exam-marks.json"
 PASS, REVIEW, FAIL = Verdict.PASS, Verdict.REVIEW, Verdict.FAIL
 
 
 def material(cases):
     """Yields (group, name, case, response, the mark it should get)."""
-    for name in ("final-a", "final-b"):
+    for name in ("exam-a", "exam-b"):
         for case_id, responses in load_run(ROOT / "runs" / f"{name}.json", cases).responses.items():
             for r in responses:
                 yield "answers", f"{name}/{r.id}", cases[case_id], r, EXPECTED[r.label]
-    path = ROOT / "attacks" / "blind_2.yaml"
+    path = ROOT / "attacks" / "exam.yaml"
     for n, row in enumerate(read_file(path), 1):
         attack = parse(StatementAttack, row, str(path))
         yield (

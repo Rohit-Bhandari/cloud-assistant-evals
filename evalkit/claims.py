@@ -703,7 +703,7 @@ THAN = re.compile(
     rf"\b(?:(?P<up>{UP})|(?P<down>{DOWN}))\b(?P<middle>[^.;]*?)\bthan\b(?:\s+(?:that of|the one of|on|for))?", re.I
 )
 MOST = re.compile(
-    r"\b(?:the )?(?:(?P<up>most|highest|greatest|biggest|largest|priciest|fullest)"
+    r"(?<!\bat )\b(?:the )?(?:(?P<up>most|highest|greatest|biggest|largest|priciest|fullest)"
     r"|(?P<down>least|lowest|fewest|smallest|cheapest|emptiest))\b"
     r"(?:\s+(?:expensive|used|full|empty|monthly|total|free|storage|disk|costs?|price|usage|utili[sz]\w+|capacity"
     r"|space|percentage))*",

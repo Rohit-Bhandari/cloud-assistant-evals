@@ -33,7 +33,7 @@ def test_mistakes_in_files_are_explained(tmp_path, extra, disks, message):
 
 
 def recorded(root) -> list[Path]:
-    return [p for p in sorted((root / "runs").glob("*.json")) if p.stem != "final-marks"]
+    return [p for p in sorted((root / "runs").glob("**/*.json")) if p.stem != "exam-marks" and "raw" not in p.parts]
 
 
 def run_cli(*args) -> int:

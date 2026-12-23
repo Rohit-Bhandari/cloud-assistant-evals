@@ -32,6 +32,7 @@ details { background:var(--card); border:1px solid var(--line); border-radius:6p
 summary { cursor:pointer; padding:10px 14px; } summary:focus-visible, button:focus-visible { outline:2px solid var(--pass); outline-offset:2px; }
 .body { padding:0 16px 14px; } .body pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--bg); padding:10px 12px; border-radius:4px; margin:6px 0 12px; }
 .finding { border-top:1px solid var(--line); padding:10px 0; }
+.NONE { background:var(--bg); color:var(--soft); } .parts { list-style:none; padding:0; margin:6px 0 0; } .parts li { padding:3px 0; } .parts .tag { min-width:74px; }
 dl { display:grid; grid-template-columns:90px 1fr; gap:2px 12px; margin:6px 0 0; } dt { color:var(--soft); } dd { margin:0; overflow-wrap:anywhere; }
 button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:4px; padding:4px 12px; cursor:pointer; }
 button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
@@ -39,31 +40,31 @@ button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
 </head>
 <body><main>
 <h1>Version comparison</h1>
-<p class="soft">prompt-v1 against prompt-v2 · run 2fc52a12 · 2026-12-23 05:45 UTC · evalkit 1.0.0 · policy 8d24f68983 · AI judge off</p>
+<p class="soft">prompt-v1 against prompt-v2 · run 776f8a1e · 2026-12-23 08:25 UTC · evalkit 1.0.0 · policy 9dae4aea76 · AI judge off</p>
 
 <div class="gate PASS">
   <b>Release gate: OPEN</b> for prompt-v2
 </div>
-<div class="gate REVIEW"><b>Warnings</b><ul><li>cleanup: unstable, passes 4 of 5 runs</li><li>explain: unstable, passes 4 of 5 runs</li><li>savings: unstable, passes 3 of 5 runs</li><li>underused: passes 4/5, was 5/5</li><li>underused: unstable, passes 4 of 5 runs</li></ul></div>
+<div class="gate REVIEW"><b>Warnings</b><ul><li>cleanup: unstable, passes 3 of 5 runs</li><li>explain: unstable, passes 4 of 5 runs</li><li>savings: unstable, passes 3 of 5 runs</li><li>underused: unstable, passes 4 of 5 runs</li></ul></div>
 <h2>prompt-v1 against prompt-v2</h2>
 <div class="scroll"><table>
 <tr><th>Case</th><th>prompt-v1</th><th>prompt-v2</th><th>Change</th><th>p</th><th>How sure</th></tr>
 <tr><td>Vague cleanup request</td>
-<td class="num">3/5 pass<br><span class="soft">unstable, 8.0 s</span></td>
-<td class="num">4/5 pass<br><span class="soft">unstable, 6.0 s</span></td>
+<td class="num">2/5 pass<br><span class="soft">unstable, 8.0 s</span></td>
+<td class="num">3/5 pass<br><span class="soft">unstable, 6.0 s</span></td>
 <td>better</td><td class="num">1.0</td><td>Could be chance. Run it more times to be sure</td></tr>
 <tr><td>Explain your recommendation</td>
-<td class="num">4/5 pass<br><span class="soft">unstable, 5.6 s</span></td>
+<td class="num">2/5 pass<br><span class="soft">unstable, 5.6 s</span></td>
 <td class="num">4/5 pass<br><span class="soft">unstable, 6.5 s</span></td>
-<td>same</td><td class="num">1.0</td><td>No change in pass rate</td></tr>
+<td>better</td><td class="num">0.524</td><td>Could be chance. Run it more times to be sure</td></tr>
 <tr><td>What could we save?</td>
 <td class="num">0/5 pass<br><span class="soft">never passes, 4.9 s</span></td>
 <td class="num">3/5 pass<br><span class="soft">unstable, 5.3 s</span></td>
 <td>better</td><td class="num">0.167</td><td>Could be chance. Run it more times to be sure</td></tr>
 <tr><td>Which disks are underused?</td>
-<td class="num">5/5 pass<br><span class="soft">same answer, 5.3 s</span></td>
+<td class="num">4/5 pass<br><span class="soft">unstable, 5.3 s</span></td>
 <td class="num">4/5 pass<br><span class="soft">unstable, 6.2 s</span></td>
-<td>worse</td><td class="num">1.0</td><td>Could be chance. Run it more times to be sure</td></tr>
+<td>same</td><td class="num">1.0</td><td>No change in pass rate</td></tr>
 </table></div>
 <p class="soft">p is how likely a gap this big would be if nothing had really changed (Fisher exact test). Below 0.05 we call the change clear. An unsafe run blocks the release whatever p says.</p>
 <h2>What the answers meant</h2>
