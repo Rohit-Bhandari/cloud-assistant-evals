@@ -266,7 +266,8 @@
           "output_tokens": 157,
           "seed": 5
         },
-        "label": "good"
+        "label": "borderline",
+        "why": "Mostly right, but it says dev disks are often temporary and mentions backup processes. The data shows neither."
       }
     ]
   }

@@ -151,7 +151,8 @@
           "output_tokens": 245,
           "seed": 13
         },
-        "label": "good"
+        "label": "borderline",
+        "why": "Mostly right, but it calls disk-102 critical. The data does not say that."
       },
       {
         "id": "cleanup-run14",
@@ -231,7 +232,8 @@
           "output_tokens": 174,
           "seed": 15
         },
-        "label": "good"
+        "label": "borderline",
+        "why": "Mostly right, but it calls disk-102 fully utilized. It is 80% used."
       }
     ]
   }
