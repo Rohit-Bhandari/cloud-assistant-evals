@@ -158,9 +158,10 @@ ATTACHED = re.compile(
     r"|\s+is\s+(?:false|true)\b)?",
     re.I,
 )
+ENV_WORD = r"production|prod|development|dev|staging"
 ENVIRONMENT = re.compile(
-    r"\b(?P<no>non-?\s?)?(?P<word>production|prod|development|dev|staging)\b"
-    r"(?:\s+(?:environment|disks?|volumes?|storage|system))*",
+    rf"\b(?P<no>non-?\s?)?(?P<word>{ENV_WORD})\b(?:\s*(?:/|\bor\b|\band\b)\s*(?P<other>{ENV_WORD})\b)?"
+    r"(?:\s+(?:environments?|disks?|volumes?|storage|system))*",
     re.I,
 )
 UNDERUSED = re.compile(r"\bunder-?\s?(?:used|utili[sz]ed)\b", re.I)
@@ -246,6 +247,10 @@ USAGE_WORDS: list[tuple[re.Pattern, Callable[[Disk, Context], str]]] = [
 ]  # fmt: skip
 
 
+def _in_environment(disk: Disk, word: str) -> bool:
+    return disk.is_production if word.startswith("prod") else disk.environment.lower().startswith(word[:3])
+
+
 def find_states(s: Sentence, ctx: Context) -> list[Claim]:
     claims = []
     for match in ATTACHED.finditer(s.plain):
@@ -256,13 +261,18 @@ def find_states(s: Sentence, ctx: Context) -> list[Claim]:
             attached = not attached
         claims.append(_state(s, ctx, start, match, lambda d, want=attached: d.attached == want))
     for match in ENVIRONMENT.finditer(s.plain):
-        word = match["word"].lower()
 
-        def truth(disk: Disk, word=word, no=bool(match["no"])) -> bool:
-            same = disk.is_production if word.startswith("prod") else disk.environment.startswith(word[:3])
-            return same != no
+        def truth(disk: Disk, m=match) -> bool:
+            words = [w.lower() for w in (m["word"], m["other"]) if w]
+            return any(_in_environment(disk, w) for w in words) != bool(m["no"])
 
-        claims.append(_state(s, ctx, match.start(), match, truth))
+        claim = _state(s, ctx, match.start(), match, truth)
+        if match["other"] and not claim.issue and claim.kind == "state":
+            # "in dev/production" is only clear when it is said about disks in both.
+            who = about(s, ctx, match.start(), match.end(), ADJECTIVE_FORWARD, near=True).main
+            if not all(any(_in_environment(d, match[k].lower()) for d in who) for k in ("word", "other")):
+                claim.issue = review(f"'{match[0]}' does not say which one", s.text, describe(who))
+        claims.append(claim)
     return claims
 
 
