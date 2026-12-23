@@ -246,6 +246,15 @@ def _groups(text: str, ids: re.Pattern) -> list[Group]:
     return groups
 
 
+def _kind(before: str, after: str) -> str:
+    """Is this amount the used, free or total space? Decided by the words right next to it."""
+    for patterns, text in ((KIND_AFTER, after), (KIND_BEFORE, before)):
+        for kind, pattern in patterns.items():
+            if pattern.search(text):
+                return kind
+    return "total" if re.match(r"\s*(?:in total|altogether)\b", after, re.I) else ""
+
+
 def quantities(text: str) -> list[Quantity]:
     found = []
     for match in QUANTITY.finditer(text):
@@ -271,9 +280,7 @@ def quantities(text: str) -> list[Quantity]:
             elif q.unit == "size" and re.match(r"\s*(?:/|(?:out )?of)\s*\d", after):
                 q.kind = "used"
             else:
-                q.kind = next((k for k in KIND_AFTER if KIND_AFTER[k].match(after)), "") or next(
-                    (k for k in KIND_BEFORE if KIND_BEFORE[k].search(before)), ""
-                )
+                q.kind = _kind(before, after)
         limit = LESS.search(before) or MORE.search(before)
         if limit:
             q.compare = "less" if LESS.search(before) else "more"

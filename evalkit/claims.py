@@ -10,7 +10,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from evalkit.checks.base import Context, Issue, describe, fail, review
+from evalkit.context import Context, Issue, describe, fail, review
 from evalkit.models import Disk
 from evalkit.reading import (
     ADJECTIVE_FORWARD,
@@ -376,6 +376,8 @@ def _is_a_description(s: Sentence, start: int, end: int, who: About) -> bool:
     """ "These production disks need care" names a kind of disk. It is not a claim about one disk."""
     if s.groups and who.main or re.search(r"\b(?:is|are|was|were|be|being|both)\s+(?:an? )?$", s.text[:start]):
         return False
+    if s.nested and re.search(r"(?:^|:)\W*(?:(?:an?|the|the only)\s+)?$", s.text[:start], re.I):
+        return False  # "Status: a dev disk", under the bullet that names the disk
     noun_inside = re.search(r"(?:disks?|volumes?|environment|system)$", s.text[start:end], re.I)
     noun_after = re.match(
         r"[\s,/&]*(?:(?:and|or|but)\s+)?(?:[\w-]+\s+){0,2}(?:disks?|volumes?|ones?|candidates?|storage|space"
@@ -708,7 +710,7 @@ NEUTRAL = re.compile(
     r"|\bkeep in mind\b|\bplease note\b|^\W*important\b|\bthat's right\b"
     r"|\bmake sense\b|\bfree up\b|\bget rid of\b|\bused storage\b"
     r"|[*×x]\s*100\b(?!\s*(?:GB|TB|%))|\bbased on (?:the|your) rules\b|\ban? certain threshold\b"
-    r"|\bup to(?= \$)|\bleft out\b|\b(?:these|those|the) two\b|\bfor example\b|\be\.g\.|\bi\.e\.|\bvs\.?\b",
+    r"|\bas you can see\b|^\W*(?:I|we) can confirm(?: that)?\b|\bup to(?= \$)|\bleft out\b|\b(?:these|those|the) two\b|\bfor example\b|\be\.g\.|\bi\.e\.|\bvs\.?\b",
     re.I,
 )
 ADMITS = re.compile(

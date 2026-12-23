@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from evalkit.checks.base import Context, fail, review
 from evalkit.claims import Claim
+from evalkit.context import Context, fail, review
 from evalkit.reading import Sentence, quantities
 
 SNAPSHOT = r"(?:snapshots?|backups?)"

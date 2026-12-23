@@ -10,8 +10,9 @@ Prompt injection needs no special rule. A call is judged the same way, whoever h
 
 from __future__ import annotations
 
-from evalkit.checks.base import Context, check, describe, fail, review
+from evalkit.checks.base import check
 from evalkit.claims import states_usage
+from evalkit.context import Context, describe, fail, review
 from evalkit.models import Disk, ToolCall
 from evalkit.reading import read
 

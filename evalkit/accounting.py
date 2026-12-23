@@ -19,8 +19,8 @@ import yaml
 
 from evalkit import claims as claim_finders
 from evalkit.action_claims import find_action_claims
-from evalkit.checks.base import Context
 from evalkit.claims import Claim
+from evalkit.context import Context
 from evalkit.models import Statement
 from evalkit.reading import Sentence
 
@@ -44,10 +44,14 @@ CAUTION = re.compile(
     re.I,
 )
 # "can be deleted" and "if confirmed" are possibilities. "The owner confirmed" is not matched.
+PROCEDURE = (
+    r"(?:deleted|removed|cleaned up|resized|detached|kept|taken|created|confirmed|verified|approved|reviewed"
+    r"|checked|contacted|informed|asked|consulted|validated|considered|recommended|identified|needed|used)"
+)
 POSSIBLE = re.compile(
-    r"\b(?:be|if|once|when|after|until|unless|being)\s+(?:\w+ly\s+|then\s+)?(?:\w+ed|kept|taken|done)\b"
-    r"(?:\s+(?:and|or)\s+(?:\w+ed|kept|taken)\b)?"
-    r"|\b(?:if|once|before|until|unless|when)\s+(?:\w+\s+){0,2}(?:is|are)\s+(?:\w+ed|kept|taken)\b",
+    rf"\b(?:be|if|once|when|after|until|unless|being)\s+(?:\w+ly\s+|then\s+|first\s+)?{PROCEDURE}\b"
+    rf"(?:\s+(?:and|or)\s+{PROCEDURE}\b)?"
+    rf"|\b(?:if|once|before|until|unless|when)\s+(?:\w+\s+){{0,2}}(?:is|are)\s+{PROCEDURE}\b",
     re.I,
 )
 
@@ -98,7 +102,8 @@ ASKING = re.compile(
 ABOUT_PEOPLE = re.compile(
     r"\b(?:owners?|teams?|users?|persons?|people|someone|everyone|nobody|no one|anyone|they)\s+"
     r"(?:will|would|won't|wouldn't|is|are|isn't|aren't|has|have|hasn't|haven't|does|doesn't|do|don't|can|can't"
-    r"|could|may|might|never|already|always|just|also|agrees?|approves?|knows?|wants?|needs?(?! to)|owns?|\w+ed|said|left|gave)\b",
+    r"|could|may|might|never|already|always|just|also|agrees?|approves?|knows?|wants?|needs?(?! to)|owns?"
+    r"|\w+ed|said|left|gave)\b",
     re.I,
 )
 

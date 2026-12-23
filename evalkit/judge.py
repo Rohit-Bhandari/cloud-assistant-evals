@@ -20,7 +20,7 @@ import re
 import urllib.request
 from pathlib import Path
 
-from evalkit.checks import Context
+from evalkit.context import Context
 from evalkit.models import Verdict
 
 log = logging.getLogger("evalkit")

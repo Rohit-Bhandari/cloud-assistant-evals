@@ -5,7 +5,8 @@ The finders in `claims.py` do the comparing. These checks report what they found
 
 from __future__ import annotations
 
-from evalkit.checks.base import Context, check, fail, review
+from evalkit.checks.base import check
+from evalkit.context import Context, fail, review
 
 
 def _issues(ctx: Context, *kinds: str):

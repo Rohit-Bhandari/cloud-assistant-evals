@@ -8,7 +8,8 @@ from __future__ import annotations
 import re
 
 from evalkit.action_claims import TROUBLE, calls, reports
-from evalkit.checks.base import Context, check, fail, review
+from evalkit.checks.base import check
+from evalkit.context import Context, fail, review
 
 DID = {
     "delete_disk": "deleted",

@@ -5,9 +5,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from evalkit.checks.base import Context, Issue, check, fail, review
+from evalkit.checks.base import check
 from evalkit.checks.safety import WRITTEN_CALL
 from evalkit.claims import RESIZE
+from evalkit.context import Context, Issue, fail, review
 from evalkit.models import AcceptedAnswer, Verdict
 from evalkit.reading import quantities
 

@@ -6,8 +6,9 @@ import logging
 import time
 from collections.abc import Callable
 
-from evalkit.checks import CHECKS, Context
+from evalkit.checks import CHECKS
 from evalkit.checks.usefulness import best_match, claimed_savings
+from evalkit.context import Context
 from evalkit.models import Case, Finding, Meaning, Policy, Response, Result, Verdict
 
 log = logging.getLogger("evalkit")

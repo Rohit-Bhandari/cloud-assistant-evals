@@ -8,7 +8,8 @@ To add a check, write a function in one of these files (or a new one, imported b
             yield review("The answer is very long", expected="Under 2000 characters")
 """
 
-from evalkit.checks.base import CHECKS, Context, check, fail, review
+from evalkit.checks.base import CHECKS, check
+from evalkit.context import Context, fail, review
 
 from evalkit.checks import actions, facts, safety, usefulness  # noqa: F401  isort:skip  (registers checks)
 
