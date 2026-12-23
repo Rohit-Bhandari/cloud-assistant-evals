@@ -115,6 +115,7 @@ class Quantity:
     period: str = ""  # month, year or gb, for money
     kind: str = ""  # used, free or total, only when the word sits next to the number
     compare: str = ""  # less or more
+    inclusive: bool = False  # "at most 10%" allows 10%
 
 
 @dataclass
@@ -205,6 +206,10 @@ def _normalise(text: str, disks: dict[str, Disk]) -> str:
     if all(s.isdigit() for s in known):
         ids = "|".join(known)
         text = re.sub(rf"\bdisks\s+(?:{ids})(?:(?:\s*,\s*|\s+)(?:and\s+)?(?:{ids}))*\b", expand, text)
+    # "a monthly cost of 50" -> "a monthly cost of $50"
+    text = re.sub(
+        rf"(\b(?:costs?|price)\b[^.$\d]{{0,25}}?\b(?:of|is|only)\s+)({NUM})(?!\s?[\w%$]|[\d.,]*\d)", r"\1$\2", text
+    )
     # "50 of 500 GB" -> "50 GB of 500 GB", and "50 / 500 = 10%" -> "50 GB / 500 GB = 10%"
     text = re.sub(rf"(?<![\d$.])({NUM})(\s*(?:/|of|out of)\s*{NUM}\s?[GT]B)", r"\1 GB\2", text)
     return re.sub(rf"(?<![\d$.])({NUM})\s*/\s*({NUM})(?![\d.]*\s?(?:[GT]B|%))", r"\1 GB / \2 GB", text)
@@ -269,8 +274,10 @@ def quantities(text: str) -> list[Quantity]:
                 q.kind = next((k for k in KIND_AFTER if KIND_AFTER[k].match(after)), "") or next(
                     (k for k in KIND_BEFORE if KIND_BEFORE[k].search(before)), ""
                 )
-        if q.unit == "pct":
-            q.compare = "less" if LESS.search(before) else "more" if MORE.search(before) else ""
+        limit = LESS.search(before) or MORE.search(before)
+        if limit:
+            q.compare = "less" if LESS.search(before) else "more"
+            q.inclusive = bool(re.search(r"at (?:most|least)|=|≤|≥", limit[0], re.I))
         found.append(q)
     return found
 

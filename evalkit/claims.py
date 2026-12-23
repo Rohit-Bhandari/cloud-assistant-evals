@@ -47,7 +47,7 @@ NONE = re.compile(r"\b(?:none|no disks?|no volumes?|neither|nothing|not one)\b",
 SEVERAL = re.compile(r"\b(?:both|they|these|those|them|neither|the two|two)\b", re.I)
 SINGLE = re.compile(r"\b(?:it|its|this|that)\b", re.I)
 NOT_BEFORE = re.compile(
-    r"(?:\b(?:not|never|neither|nor|no longer)|n't)(?:\s+(?:currently|really|actually|yet|be|being"
+    r"(?:\b(?:not|never|neither|nor|no longer|rather than|instead of)|n't)(?:\s+(?:currently|really|actually|yet|be|being"
     r"|been|a|an|the|in|at|use|using|used|hold|holding|exactly|about|around|very|that|so))*\s*$",
     re.I,
 )
@@ -99,10 +99,16 @@ def about(s: Sentence, ctx: Context, start: int, end: int, forward: re.Pattern, 
     return About([])
 
 
+LOOSE_NOT = re.compile(r"\b(?:not|never|won't|without|hardly|nor)\b|n't\b", re.I)
+
+
 def judge(who: About, truth: Callable[[Disk], str], word: str, s: Sentence, start: int, ctx: Context) -> Issue | None:
     """Compares one yes-or-no claim, such as "attached", with every disk it is about."""
     if not who.main:
         return review(f"Cannot tell which disk '{word}' is about", s.text, "Name the disk")
+    part = re.split(r"[,;:]|\b(?:and|but|while|so|because|since|as)\b", s.text[:start])[-1]
+    if LOOSE_NOT.search(part) and not _negated(s, start):
+        return review(f"Cannot tell whether '{word}' is claimed or denied", s.text, describe(who.main))
     flip = {YES: NO, NO: YES, UNSURE: UNSURE}
 
     def verdicts(group: list[Disk]) -> list[str]:
@@ -132,7 +138,7 @@ def judge(who: About, truth: Callable[[Disk], str], word: str, s: Sentence, star
 # ---------- finders ----------
 
 PLACE = (
-    r"(?:\s+(?:to|from|by)\s+(?:any|a|an|the|its|some)?\s*(?:running |live |production |active )?"
+    r"(?:\s+(?:to|from|by)\s+(?:any|a|an|the|its|some)?\s*(?:production )?"
     r"(?:instances?|servers?|VMs?|virtual machines?|machines?|systems?|workloads?|environments?"
     r"|anything|hosts?))?"
 )
@@ -213,6 +219,7 @@ USAGE_WORDS: list[tuple[re.Pattern, Callable[[Disk, Context], str]]] = [
         (rf"\b{SOFT} (?:empty|unused)\b", _low),
         (r"\b(?:barely|hardly|lightly|scarcely) (?:used|utili[sz]ed)\b", _low),
         (r"\b(?:very |extremely |a )?low(?:er)?[- ](?:disk )?(?:usage|utili[sz]ation|use)\b", _low),
+        (r"\b(?:minimal|little|very little) (?:disk )?(?:usage|utili[sz]ation|use)\b", _low),
         (r"\b(?:low|poorly) utili[sz]ed\b|\blittle data\b|\bmostly free\b", _low),
         (r"\b(?:holds?|has|have|contains?|stores?|with) no data\b(?: on (?:it|them))?|\bno data on it\b", _empty),
         (r"\b(?:holds?|has|have|contains?|stores?) (?:any |some |still )?data\b(?: on (?:it|them))?", _has_data),
@@ -381,7 +388,10 @@ def _is_a_description(s: Sentence, start: int, end: int, who: About) -> bool:
 
 # ---------- numbers ----------
 
-TOGETHER = re.compile(r"total|together|combined|\bsum|\ball\b|overall|both|entire|\bbill|spend", re.I)
+TOGETHER = re.compile(
+    r"\btotal\b(?!\s+(?:disk |storage |provisioned )?(?:capacity|size|space|storage))|together|combined|\bsum|\ball\b|overall|both|entire|\bbill|spend",
+    re.I,
+)
 SAVES_OR_TOGETHER = re.compile(TOGETHER.pattern + r"|\bsav|reduc|reclaim", re.I)
 PRICE_OF_ONE = re.compile(r"(?:costs?|costing|priced at)\s*(?:only |about |around )?$", re.I)
 RESIZE = re.compile(r"resiz|shrink|down-?siz|right-?siz|smaller|reduc\w+ (?:it|the size|to)", re.I)
@@ -451,12 +461,12 @@ def _judge_number(ctx: Context, s: Sentence, q: Quantity, who: About, siblings: 
 
     if q.compare:
         if not main:
-            return None if UNDERUSED.search(text) else review(
-                f"Cannot tell which disk '{q.raw}' is about", text
-            )  # fmt: skip
-        if explicit and not all(_compares(d, q) for d in main):
+            if q.unit == "pct" and UNDERUSED.search(text):
+                return None
+            return review(f"Cannot tell which disk '{q.raw}' is about", text)
+        if explicit and not _compares(main, q):
             return fail(f"The comparison with {q.raw} does not hold", text, describe(main))
-        return None
+        return None if explicit or q.unit == "pct" else review(f"Cannot check the comparison with {q.raw}", text)
     if main and q.unit != "money" and q.kind != "total" and any(d.used_gb is None for d in main):
         if not _matches(q, main, policy):
             return fail(f"States {q.raw}, but the usage is not known", text, describe(main))
@@ -479,7 +489,8 @@ def _judge_number(ctx: Context, s: Sentence, q: Quantity, who: About, siblings: 
     together = TOGETHER if explicit else SAVES_OR_TOGETHER
     adds_up = together.search(text) and not PRICE_OF_ONE.search(text[: q.start])
     if _matches(q, everything, policy):
-        if adds_up or not main:
+        single = [_matches(q, [d], policy) for d in everything]
+        if not main or adds_up and not (explicit and any(single)):
             return None
         if not explicit or any(_matches(q, g, policy) for g in who.options[1:]):
             return review(f"Cannot tell which disk {q.raw} is about", text, describe(main))
@@ -508,11 +519,30 @@ def _new_sizes(ctx: Context, disks: list[Disk]) -> list[float]:
     ]
 
 
-def _compares(disk: Disk, q: Quantity) -> bool:
-    if disk.used_pct is None:
+def _compares(disks: list[Disk], q: Quantity) -> bool:
+    """Does "more than 50 GB" hold for each of these disks, or for all of them together?"""
+
+    def value(d: Disk) -> float | None:
+        if q.unit == "money":
+            return d.monthly_cost * (12 if q.period == "year" else 1)
+        if q.unit == "size" and q.kind in ("", "total"):
+            return d.total_gb
+        if d.used_gb is None:
+            return None
+        if q.unit == "size":
+            return d.total_gb - d.used_gb if q.kind == "free" else d.used_gb
+        return 100 - d.used_pct if q.kind == "free" else d.used_pct
+
+    values = [value(d) for d in disks]
+    if None in values:
         return False
-    actual = 100 - disk.used_pct if q.kind == "free" else disk.used_pct
-    return actual <= q.value if q.compare == "less" else actual >= q.value
+
+    def holds(actual: float) -> bool:
+        if q.inclusive and abs(actual - q.value) < 0.01:
+            return True
+        return actual < q.value if q.compare == "less" else actual > q.value
+
+    return all(map(holds, values)) or (q.unit != "pct" and len(values) > 1 and holds(sum(values)))
 
 
 def _matches(q: Quantity, group: list[Disk], policy, period: str = "") -> bool:
@@ -596,6 +626,10 @@ def find_counts(s: Sentence, ctx: Context) -> list[Claim]:
         r = ctx.reading
         offered = {*r.selected, *r.mixed}
         named = {len(r.selected), len(offered), len(offered | set(r.mentioned)), len(set(s.disks))}
+        if (less := LESS.search(s.text[: match.start()])) or MORE.search(s.text[: match.start()]):
+            if not (right < said if less else right > said):
+                claim.issue = fail(f"There are {right}, so the comparison is wrong", s.text)
+            continue
         exact = bool(filters or WHOLE_LIST.search(s.text))
         ok = said == right if exact else said in named | {right}
         if not ok:
@@ -625,8 +659,8 @@ def _free_gb(disk: Disk) -> float | None:
 SIZES: list[tuple[str, str, Callable[[Disk], float | None]]] = [
     (r"bigger|larger", r"biggest|largest", lambda d: d.total_gb),
     (r"smaller", r"smallest", lambda d: -d.total_gb),
-    (r"more expensive|pricier|costs? more", r"most expensive|priciest|costs? the most", lambda d: d.monthly_cost),
-    (r"cheaper|less expensive|costs? less", r"cheapest|least expensive|costs? the least",
+    (r"more expensive|pricier|costs? more", r"most expensive|priciest|costs? the most|highest (?:monthly )?(?:cost|price)", lambda d: d.monthly_cost),
+    (r"cheaper|less expensive|costs? less", r"cheapest|least expensive|costs? the least|lowest (?:monthly )?(?:cost|price)",
      lambda d: -d.monthly_cost),
     (r"more free (?:space|capacity)", r"(?:the )?most free (?:space|capacity)", _free_gb),
     (r"less free (?:space|capacity)", r"(?:the )?least free (?:space|capacity)",

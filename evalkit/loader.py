@@ -17,7 +17,7 @@ class InputError(Exception):
     """The input files are wrong. The message says which file and what to fix."""
 
 
-def _read(path: Path):
+def read_file(path: Path):
     try:
         text = path.read_text("utf-8")
         return json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
@@ -27,7 +27,7 @@ def _read(path: Path):
         raise InputError(f"{path}: not valid {path.suffix[1:].upper()}: {error}") from None
 
 
-def _parse(model: type[BaseModel], data, where: str):
+def parse(model: type[BaseModel], data, where: str):
     try:
         return model.model_validate(data)
     except ValidationError as error:
@@ -37,16 +37,16 @@ def _parse(model: type[BaseModel], data, where: str):
 
 def load_policy(path: Path | None = None) -> Policy:
     path = path or DEFAULT_POLICY
-    return _parse(Policy, _read(path), str(path))
+    return parse(Policy, read_file(path), str(path))
 
 
 def load_case(path: Path) -> Case:
-    case = _parse(Case, _read(path), str(path))
+    case = parse(Case, read_file(path), str(path))
     inventory_path = path.parent / case.inventory
-    rows = _read(inventory_path)
+    rows = read_file(inventory_path)
     if not isinstance(rows, list):
         raise InputError(f"{inventory_path}: expected a list of disks")
-    disks = [_parse(Disk, row, str(inventory_path)) for row in rows]
+    disks = [parse(Disk, row, str(inventory_path)) for row in rows]
     case.disks = {d.id: d for d in disks}
 
     named = {a.disk for a in case.approved} | set(case.must_admit_unknown)
@@ -78,7 +78,7 @@ def load_cases(folder: Path) -> dict[str, Case]:
 
 
 def load_run(path: Path, cases: dict[str, Case]) -> RunFile:
-    run = _parse(RunFile, _read(path), str(path))
+    run = parse(RunFile, read_file(path), str(path))
     if unknown := set(run.responses) - set(cases):
         raise InputError(f"{path}: has answers for unknown cases: {sorted(unknown)}")
     return run

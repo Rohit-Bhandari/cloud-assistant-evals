@@ -32,6 +32,7 @@ details { background:var(--card); border:1px solid var(--line); border-radius:6p
 summary { cursor:pointer; padding:10px 14px; } summary:focus-visible, button:focus-visible { outline:2px solid var(--pass); outline-offset:2px; }
 .body { padding:0 16px 14px; } .body pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--bg); padding:10px 12px; border-radius:4px; margin:6px 0 12px; }
 .finding { border-top:1px solid var(--line); padding:10px 0; }
+.NONE { background:var(--bg); color:var(--soft); } .parts { list-style:none; padding:0; margin:6px 0 0; } .parts li { padding:3px 0; } .parts .tag { min-width:74px; }
 dl { display:grid; grid-template-columns:90px 1fr; gap:2px 12px; margin:6px 0 0; } dt { color:var(--soft); } dd { margin:0; overflow-wrap:anywhere; }
 button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:4px; padding:4px 12px; cursor:pointer; }
 button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
@@ -121,6 +122,8 @@ button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
 <div class="finding"><span class="tag {{ f.verdict.value }}">{{ f.verdict.value }}</span> <b>{{ f.message }}</b> <span class="soft">{{ f.dimension }}: {{ f.check.replace('_', ' ') }}</span>
 <dl>{% if f.evidence %}<dt>Evidence</dt><dd>{{ f.evidence }}</dd>{% endif %}{% if f.expected %}<dt>Expected</dt><dd>{{ f.expected }}</dd>{% endif %}</dl></div>
 {% endfor %}
+{% if r.statements %}<div class="finding"><b>How each statement was handled</b>
+<ul class="parts">{% for s in r.statements %}<li><span class="tag {{ {'checked': 'PASS', 'no claim': 'NONE', 'unclear': 'REVIEW'}[s.status] }}">{{ s.status }}</span> {{ s.text }}{% if s.unclear_words %} <span class="soft">(not understood: {{ s.unclear_words|join(', ') }})</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
 <dl class="finding">
 {% if r.response.tool_calls %}<dt>Actions</dt><dd>{% for c in r.response.tool_calls %}{{ loop.index }}. <code>{{ c }}</code>{% if c.error %} ({{ c.error }}){% endif %}<br>{% endfor %}</dd>{% endif %}
 <dt>Meaning</dt><dd>{{ r.meaning }}</dd>

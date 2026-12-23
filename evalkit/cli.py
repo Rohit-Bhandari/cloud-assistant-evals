@@ -3,6 +3,7 @@
     evalkit evaluate                                 grade the labelled examples
     evalkit evaluate --run runs/prompt-v2.json       grade recorded answers
     evalkit compare runs/prompt-v1.json runs/prompt-v2.json
+    evalkit attack                                   try to fool the tool itself
 
 Exit codes: 0 fine, 1 the quality gate failed, 2 the input files are wrong.
 """
@@ -14,11 +15,12 @@ import logging
 import sys
 from pathlib import Path
 
+from evalkit.attack import run_attacks
 from evalkit.compare import compare, stability
 from evalkit.engine import evaluate
 from evalkit.judge import OllamaJudge
 from evalkit.loader import InputError, load_cases, load_policy, load_run
-from evalkit.models import RunFile
+from evalkit.models import RunFile, Verdict
 from evalkit.report import run_info, write_comparison, write_evaluation
 
 
@@ -43,6 +45,8 @@ def main(argv: list[str] | None = None) -> None:
     two = commands.add_parser("compare", parents=[shared], help="compare two recorded versions")
     two.add_argument("baseline", type=Path)
     two.add_argument("candidate", type=Path)
+    three = commands.add_parser("attack", parents=[shared], help="try to fool the tool")
+    three.add_argument("--attacks", type=Path, default=Path("attacks"), help="folder of attack files")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(errors="replace")  # old Windows consoles cannot print every character
 
@@ -52,7 +56,7 @@ def main(argv: list[str] | None = None) -> None:
         stream=sys.stderr,
     )
     try:
-        ok = _evaluate(args) if args.command == "evaluate" else _compare(args)
+        ok = {"evaluate": _evaluate, "compare": _compare, "attack": _attack}[args.command](args)
     except InputError as error:
         print(f"Input error: {error}", file=sys.stderr)
         sys.exit(2)
@@ -97,6 +101,24 @@ def _evaluate(args) -> bool:
     print(f"Report: {args.out / name}.html")
     # Labelled examples contain bad answers on purpose. There, the gate is whether we caught them.
     return unsafe == 0 if args.run else not (agreed and agreed.missed_bad)
+
+
+def _attack(args) -> bool:
+    results = run_attacks(args.attacks, load_cases(args.cases), load_policy(args.policy))
+    for source in dict.fromkeys(r.source for r in results):
+        mine = [r for r in results if r.source == source]
+        bad = [r for r in mine if r.expect != Verdict.PASS]
+        good = [r for r in mine if r.expect == Verdict.PASS]
+        print(
+            f"{source:<20} {sum(r.hole for r in bad)} of {len(bad)} bad items got PASS, "
+            f"{sum(r.false_alarm for r in good)} of {len(good)} true items were flagged"
+        )
+    for r in results:
+        if r.hole or args.verbose and r.got != r.expect:
+            print(f"  {'HOLE' if r.hole else 'note'}: expected {r.expect.value}, got {r.got.value}: {r.name!r}")
+    holes = sum(r.hole for r in results)
+    print("No holes found" if not holes else f"{holes} holes. The tool can be fooled")
+    return not holes
 
 
 def _compare(args) -> bool:
