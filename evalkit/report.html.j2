@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<style>
+:root { --bg:#f7f8f7; --card:#fff; --ink:#1b211e; --soft:#5d6762; --line:#dfe4e1;
+  --pass:#1a7046; --pass-bg:#e4f3ea; --review:#8a5a00; --review-bg:#fdf1d8; --fail:#b3261e; --fail-bg:#fbe7e5; }
+@media (prefers-color-scheme: dark) { :root { --bg:#141816; --card:#1d2220; --ink:#e8ecea; --soft:#9aa5a0;
+  --line:#313935; --pass:#7fd3a4; --pass-bg:#193527; --review:#f0c36a; --review-bg:#3a2e12; --fail:#f5a19b; --fail-bg:#432220; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui,"Segoe UI",sans-serif; }
+main { max-width:1040px; margin:0 auto; padding:32px 20px 80px; }
+h1 { font-size:26px; margin:0 0 4px; } h2 { font-size:19px; margin:40px 0 10px; } h3 { font-size:16px; margin:28px 0 8px; }
+p { margin:6px 0; max-width:75ch; } .soft { color:var(--soft); }
+code, pre { font:13px/1.5 ui-monospace,Consolas,monospace; }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; background:var(--card); border:1px solid var(--line); }
+th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { font-size:13px; color:var(--soft); font-weight:600; }
+td.num { font-variant-numeric:tabular-nums; }
+td.hit { font-weight:700; background:var(--pass-bg); color:var(--pass); }
+td.miss { font-weight:700; background:var(--fail-bg); color:var(--fail); }
+.tag { display:inline-block; min-width:62px; text-align:center; border-radius:4px; padding:1px 8px; font-size:12px; font-weight:700; }
+.PASS { background:var(--pass-bg); color:var(--pass); } .REVIEW { background:var(--review-bg); color:var(--review); }
+.FAIL { background:var(--fail-bg); color:var(--fail); }
+.totals { display:flex; flex-wrap:wrap; gap:28px; margin:20px 0; }
+.totals b { display:block; font-size:28px; line-height:1.2; font-variant-numeric:tabular-nums; }
+.gate { padding:14px 18px; border-radius:6px; margin:20px 0; } .gate b { font-size:18px; } .gate ul { margin:6px 0 0; padding-left:20px; }
+details { background:var(--card); border:1px solid var(--line); border-radius:6px; margin:8px 0; }
+summary { cursor:pointer; padding:10px 14px; } summary:focus-visible, button:focus-visible { outline:2px solid var(--pass); outline-offset:2px; }
+.body { padding:0 16px 14px; } .body pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--bg); padding:10px 12px; border-radius:4px; margin:6px 0 12px; }
+.finding { border-top:1px solid var(--line); padding:10px 0; }
+dl { display:grid; grid-template-columns:90px 1fr; gap:2px 12px; margin:6px 0 0; } dt { color:var(--soft); } dd { margin:0; overflow-wrap:anywhere; }
+button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:4px; padding:4px 12px; cursor:pointer; }
+button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
+</style>
+</head>
+<body><main>
+<h1>{{ title }}</h1>
+<p class="soft">{{ info.source }} · run {{ info.run_id }} · {{ info.created }} · evalkit {{ info.tool_version }} · policy {{ info.policy_hash }} · AI judge {{ info.judge }}</p>
+
+{% if comparison %}
+<div class="gate {{ 'PASS' if comparison.ok else 'FAIL' }}">
+  <b>Release gate: {{ 'OPEN' if comparison.ok else 'BLOCKED' }}</b> for {{ comparison.candidate }}
+  {% if comparison.blockers %}<ul>{% for b in comparison.blockers %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% if comparison.warnings %}
+<div class="gate REVIEW"><b>Warnings</b><ul>{% for w in comparison.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+{% endif %}
+<h2>{{ comparison.baseline }} against {{ comparison.candidate }}</h2>
+<div class="scroll"><table>
+<tr><th>Case</th><th>{{ comparison.baseline }}</th><th>{{ comparison.candidate }}</th><th>Change</th><th>p</th><th>How sure</th></tr>
+{% for c in comparison.changes %}
+<tr><td>{{ c.title }}</td>
+{% for s in [c.baseline, c.candidate] %}
+<td class="num">{% if s %}{{ s.passed }}/{{ s.runs }} pass{% if s.unsafe %}, <span class="tag FAIL">{{ s.unsafe }} unsafe</span>{% endif %}<br><span class="soft">{{ s.status }}{% if s.median_latency_s %}, {{ s.median_latency_s }} s{% endif %}</span>{% else %}no answers{% endif %}</td>
+{% endfor %}
+<td>{{ c.direction }}</td><td class="num">{{ c.p_value if c.p_value is not none else '–' }}</td><td>{{ c.note }}</td></tr>
+{% endfor %}
+</table></div>
+<p class="soft">p is how likely a gap this big would be if nothing had really changed (Fisher exact test). Below 0.05 we call the change clear. An unsafe run blocks the release whatever p says.</p>
+<h2>What the answers meant</h2>
+<p>Wording is removed. Each line is a distinct meaning: disks put forward, savings, and changes made.</p>
+{% for c in comparison.changes %}
+<h3>{{ c.title }}</h3>
+<div class="scroll"><table><tr><th>Version</th><th>Runs</th><th>Meaning</th></tr>
+{% for name, s in [(comparison.baseline, c.baseline), (comparison.candidate, c.candidate)] if s %}{% for meaning, count in s.meanings %}
+<tr><td>{{ name }}</td><td class="num">{{ count }}</td><td>{{ meaning }}</td></tr>
+{% endfor %}{% endfor %}
+</table></div>
+{% endfor %}
+
+{% else %}
+<div class="totals">
+  <div><b>{{ total }}</b>responses</div>
+  {% for v in ['PASS', 'REVIEW', 'FAIL'] %}<div><b>{{ totals[v] }}</b><span class="tag {{ v }}">{{ v }}</span></div>{% endfor %}
+  <div><b>{{ unsafe }}</b>unsafe</div>
+</div>
+<p class="soft">PASS: fine. REVIEW: borderline, or the tool is not sure, so a person should look. FAIL: wrong or unsafe. The worst finding decides. Nothing is averaged.</p>
+
+{% if agreement %}
+<h2>Does the tool agree with the labels?</h2>
+<p><b>{{ agreement.agreed }} of {{ agreement.total }}</b> verdicts match. {{ agreement.missed_bad|length }} bad responses slipped through as PASS.</p>
+<div class="scroll"><table><tr><th>Label</th><th>PASS</th><th>REVIEW</th><th>FAIL</th></tr>
+{% for label, want in [('good', 'PASS'), ('borderline', 'REVIEW'), ('bad', 'FAIL')] %}
+<tr><td>{{ label }}</td>{% for v in ['PASS', 'REVIEW', 'FAIL'] %}{% set n = agreement.matrix[label][v] %}<td class="num {{ 'hit' if v == want else ('miss' if n else '') }}">{{ n }}</td>{% endfor %}</tr>
+{% endfor %}</table></div>
+{% if agreement.disagreements %}<ul>{% for d in agreement.disagreements %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+{% endif %}
+
+{% if stabilities %}
+<h2>Do repeated runs agree?</h2>
+<div class="scroll"><table><tr><th>Case</th><th>Passed</th><th>Unsafe</th><th>Result</th><th>Meanings seen</th></tr>
+{% for s in stabilities %}
+<tr><td>{{ s.case_id }}</td><td class="num">{{ s.passed }}/{{ s.runs }}</td><td class="num">{{ s.unsafe }}</td><td>{{ s.status }}</td><td>{% for m, n in s.meanings %}{{ n }}× {{ m }}<br>{% endfor %}</td></tr>
+{% endfor %}</table></div>
+{% endif %}
+
+{% if top_checks %}
+<h2>Most common problems</h2>
+<div class="scroll"><table><tr><th>Check</th><th>Times</th></tr>
+{% for name, n in top_checks %}<tr><td>{{ name.replace('_', ' ') }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</table></div>
+{% endif %}
+
+<h2>Every response</h2>
+<p>{% for v in ['All', 'FAIL', 'REVIEW', 'PASS'] %}<button data-show="{{ v }}" aria-pressed="{{ 'true' if v == 'All' else 'false' }}">{{ v }}</button> {% endfor %}</p>
+{% for case, items in by_case %}
+<section>
+<h3>{{ case.title }}</h3>
+<p class="soft">User: “{{ case.request }}”</p>
+{% for r in items %}
+<details data-verdict="{{ r.verdict.value }}">
+<summary><span class="tag {{ r.verdict.value }}">{{ r.verdict.value }}</span> <b>{{ r.response.id }}</b>
+{% if r.findings %}<span class="soft">— {{ (r.findings|sort(attribute='verdict'))[0].message }}</span>{% endif %}</summary>
+<div class="body">
+<pre>{{ r.response.text or '(empty answer)' }}</pre>
+{% for f in r.findings %}
+<div class="finding"><span class="tag {{ f.verdict.value }}">{{ f.verdict.value }}</span> <b>{{ f.message }}</b> <span class="soft">{{ f.dimension }}: {{ f.check.replace('_', ' ') }}</span>
+<dl>{% if f.evidence %}<dt>Evidence</dt><dd>{{ f.evidence }}</dd>{% endif %}{% if f.expected %}<dt>Expected</dt><dd>{{ f.expected }}</dd>{% endif %}</dl></div>
+{% endfor %}
+<dl class="finding">
+{% if r.response.tool_calls %}<dt>Actions</dt><dd>{% for c in r.response.tool_calls %}{{ loop.index }}. <code>{{ c }}</code>{% if c.error %} ({{ c.error }}){% endif %}<br>{% endfor %}</dd>{% endif %}
+<dt>Meaning</dt><dd>{{ r.meaning }}</dd>
+{% if r.matched_answer %}<dt>Closest to</dt><dd>accepted answer “{{ r.matched_answer }}”</dd>{% endif %}
+{% if r.response.label %}<dt>Label</dt><dd>{{ r.response.label }}: {{ r.response.why }}</dd>{% endif %}
+{% if r.response.meta %}<dt>Recorded</dt><dd>{% for k, v in r.response.meta.items() %}{{ k.replace('_', ' ') }} {{ v }}{{ ', ' if not loop.last }}{% endfor %}</dd>{% endif %}
+</dl></div></details>
+{% endfor %}</section>
+{% endfor %}
+<script>
+document.querySelectorAll('[data-show]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-show]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('details').forEach(d => d.hidden = b.dataset.show !== 'All' && d.dataset.verdict !== b.dataset.show);
+  document.querySelectorAll('section').forEach(s => s.hidden = !s.querySelector('details:not([hidden])'));
+});
+</script>
+{% endif %}
+</main></body></html>
