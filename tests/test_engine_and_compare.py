@@ -48,7 +48,7 @@ def test_the_judge_can_lower_a_pass_but_never_rescue_a_fail():
 def test_an_offline_judge_means_review(tmp_path):
     from evalkit.judge import OllamaJudge
 
-    judge = OllamaJudge("any", url="http://127.0.0.1:9", cache=tmp_path / "cache.json")
+    judge = OllamaJudge("any", url="http://127.0.0.1:9", folder=tmp_path)
     assert grade("underused", GOOD, judge=judge).verdict == Verdict.REVIEW
 
 
