@@ -50,9 +50,7 @@ def chat(url: str, model: str, messages: list, seed: int) -> dict:
         "think": False,
         "options": {"temperature": 0.8, "seed": seed, "num_ctx": 4096, "num_predict": 600},
     }
-    request = urllib.request.Request(
-        f"{url}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"}
-    )
+    request = urllib.request.Request(f"{url}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=180) as reply:
         return json.load(reply)
 

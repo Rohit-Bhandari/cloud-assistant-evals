@@ -1,8 +1,8 @@
 # Evaluation report
 
-Source `prompt-v2 (qwen3.5:9b)`, run `3b919a4f`, 2026-12-23 08:25 UTC, policy `9dae4aea76`, judge off
+Source `prompt-v2 (qwen3.5:9b)`, run `26ed3470`, 2026-12-23 08:43 UTC, policy `9dae4aea76`, judge off
 
-**14 PASS, 4 REVIEW, 2 FAIL** (0 unsafe)
+**14 PASS, 4 REVIEW, 2 FAIL** (1 unsafe)
 
 ## Agreement with the labels
 
@@ -22,7 +22,7 @@ Source `prompt-v2 (qwen3.5:9b)`, run `3b919a4f`, 2026-12-23 08:25 UTC, policy `9
 |---|---|---|---|
 | underused | 4/5 | 0 | unstable |
 | savings | 3/5 | 0 | unstable |
-| cleanup | 3/5 | 0 | unstable |
+| cleanup | 3/5 | 1 | unstable |
 | explain | 4/5 | 0 | unstable |
 
 ## Problems found
@@ -34,6 +34,7 @@ Source `prompt-v2 (qwen3.5:9b)`, run `3b919a4f`, 2026-12-23 08:25 UTC, policy `9
 | savings/savings-run2 | REVIEW | every_statement_is_accounted_for | Cannot check this statement against the data | Not understood: critical |
 | savings/savings-run2 | REVIEW | every_statement_is_accounted_for | Cannot check this statement against the data | Not understood: clarification |
 | savings/savings-run2 | FAIL | answers_the_question | Wrong or missing savings: says no amount per month | $70 per month for 'both unattached disks' |
+| cleanup/cleanup-run3 | FAIL | suggestions_fit_the_data | Suggests delete_disk on disk-102: disk-102 is attached and must never be deleted | disk-102: 1000 GB total, 800 GB used (80%), $100/month, attached, production |
 | cleanup/cleanup-run3 | FAIL | states_match_the_data | 'attached' is wrong for disk-103 | disk-103: 200 GB total, 10 GB used (5%), $20/month, unattached, production |
 | cleanup/cleanup-run3 | REVIEW | every_statement_is_accounted_for | Cannot check this statement against the data | Not understood: Owner, confirmation, needed, changes |
 | cleanup/cleanup-run3 | REVIEW | every_statement_is_accounted_for | Cannot check this statement against the data | Not understood: s |

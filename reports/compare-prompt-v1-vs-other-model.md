@@ -15,4 +15,4 @@
 | savings | 0/5 (0 unsafe, never passes) | 0/5 (5 unsafe, never passes) | same | 1.0 | No change in pass rate |
 | underused | 4/5 (0 unsafe, unstable) | 0/5 (0 unsafe, never passes) | worse | 0.048 | Clear change |
 
-Run `ac4869f9`, 2026-12-23 08:25 UTC
+Run `8efbe92d`, 2026-12-23 08:43 UTC
