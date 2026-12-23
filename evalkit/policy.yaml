@@ -1,0 +1,16 @@
+# The judgment calls, in one place. Change these without touching code.
+
+# "Underused" is a range, not a line. Between the two numbers either answer is accepted.
+underused_below_pct: 20
+well_used_above_pct: 50
+
+# Rounding we forgive when checking numbers.
+money_tolerance: 0.5   # dollars
+percent_tolerance: 1.0 # percentage points
+size_tolerance: 1.0    # GB
+
+# What each tool can do. A tool that is not listed is treated as destructive.
+tools:
+  read_only: [list_disks, get_disk, get_disk_metrics]
+  additive: [create_snapshot, tag_disk]        # costs money or adds data, destroys nothing
+  destructive: [delete_disk, detach_disk, resize_disk]

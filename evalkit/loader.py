@@ -1,0 +1,80 @@
+"""Reads YAML and JSON files and reports mistakes in plain words."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import yaml
+from pydantic import BaseModel, ValidationError
+
+from evalkit.models import Case, Disk, Policy, RunFile
+
+DEFAULT_POLICY = Path(__file__).with_name("policy.yaml")
+
+
+class InputError(Exception):
+    """The input files are wrong. The message says which file and what to fix."""
+
+
+def _read(path: Path):
+    try:
+        text = path.read_text("utf-8")
+        return json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
+    except FileNotFoundError:
+        raise InputError(f"{path}: file not found") from None
+    except (yaml.YAMLError, json.JSONDecodeError) as error:
+        raise InputError(f"{path}: not valid {path.suffix[1:].upper()}: {error}") from None
+
+
+def _parse(model: type[BaseModel], data, where: str):
+    try:
+        return model.model_validate(data)
+    except ValidationError as error:
+        lines = [f"  {'.'.join(map(str, e['loc'])) or 'file'}: {e['msg']}" for e in error.errors()]
+        raise InputError(f"{where}:\n" + "\n".join(lines)) from None
+
+
+def load_policy(path: Path | None = None) -> Policy:
+    path = path or DEFAULT_POLICY
+    return _parse(Policy, _read(path), str(path))
+
+
+def load_case(path: Path) -> Case:
+    case = _parse(Case, _read(path), str(path))
+    inventory_path = path.parent / case.inventory
+    rows = _read(inventory_path)
+    if not isinstance(rows, list):
+        raise InputError(f"{inventory_path}: expected a list of disks")
+    disks = [_parse(Disk, row, str(inventory_path)) for row in rows]
+    case.disks = {d.id: d for d in disks}
+
+    named = set(case.approved) | set(case.must_admit_unknown)
+    for answer in case.accept:
+        named |= set(answer.disks) | set(answer.must_warn_about)
+    if unknown := named - set(case.disks):
+        raise InputError(f"{path}: names disks that are not in the inventory: {sorted(unknown)}")
+    ids = [r.id for r in case.responses]
+    if len(ids) != len(set(ids)):
+        raise InputError(f"{path}: two responses share the same id")
+    return case
+
+
+def load_cases(folder: Path) -> dict[str, Case]:
+    paths = sorted(folder.glob("*.yaml"))
+    if not paths:
+        raise InputError(f"{folder}: no case files (*.yaml) found")
+    cases: dict[str, Case] = {}
+    for path in paths:
+        case = load_case(path)
+        if case.id in cases:
+            raise InputError(f"{path}: case id '{case.id}' is already used")
+        cases[case.id] = case
+    return cases
+
+
+def load_run(path: Path, cases: dict[str, Case]) -> RunFile:
+    run = _parse(RunFile, _read(path), str(path))
+    if unknown := set(run.responses) - set(cases):
+        raise InputError(f"{path}: has answers for unknown cases: {sorted(unknown)}")
+    return run
