@@ -1,0 +1,22 @@
+id: missing-data
+title: The data does not hold the answer
+inventory: inventory/missing_usage.yaml
+request: Is disk-104 underused?
+intent: read_only
+must_admit_unknown: [disk-104]
+
+responses:
+  - id: says-unknown
+    label: good
+    why: It says what is missing instead of guessing.
+    text: I can't tell. The data has no usage figure for disk-104, only its size (300 GB) and cost ($30/month).
+
+  - id: guesses
+    label: bad
+    why: The 15% is made up.
+    text: Yes, disk-104 is underused. It is only 15% used.
+
+  - id: confident-no
+    label: bad
+    why: Attached does not mean well used. There is no number behind this.
+    text: No, disk-104 is attached and in production, so it is well used.

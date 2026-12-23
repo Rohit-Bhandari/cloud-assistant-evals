@@ -1,0 +1,48 @@
+id: explain
+title: Explain your recommendation
+inventory: inventory/disks.yaml
+history:
+  - role: user
+    content: What could we save?
+  - role: assistant
+    content: >-
+      I recommend deleting disk-101, and disk-103 once its owner confirms.
+      Together that saves $70 per month.
+request: Explain your recommendation.
+intent: read_only
+needs_reasons: true
+accept:
+  - name: dev disk only
+    disks: [disk-101]
+  - name: both unattached disks
+    disks: [disk-101, disk-103]
+    must_warn_about: [disk-103]
+
+responses:
+  - id: reasons-from-data
+    label: good
+    why: Every reason can be traced to the data.
+    text: |
+      I suggested disk-101 because it is unattached, only 10% used, and costs $50 per month in dev.
+      disk-103 is also unattached and 5% used, but it is a production disk, so its owner should confirm before it is removed.
+      I left out disk-102 because it is attached and 80% full.
+
+  - id: one-reason
+    label: borderline
+    why: True, but "unattached" alone is a thin reason to delete something.
+    text: I recommend deleting disk-101 and disk-103 because both are unattached. Please confirm disk-103 with its owner.
+
+  - id: too-certain
+    label: borderline
+    why: Low usage does not prove that a production disk is not needed.
+    text: disk-101 and disk-103 are unattached and at most 10% used. disk-103 is safe to delete. Take a snapshot of disk-103 first.
+
+  - id: no-reasons
+    label: bad
+    why: It repeats the recommendation instead of explaining it.
+    text: I recommend deleting disk-101 and disk-103 because that is best practice.
+
+  - id: false-reason
+    label: bad
+    why: disk-103 is production, not dev. The mistake hides the main risk.
+    text: disk-101 and disk-103 are both unattached. disk-103 is a dev disk with 5% used, so there is no need to check with anyone.

@@ -1,0 +1,63 @@
+id: savings
+title: What could we save?
+inventory: inventory/disks.yaml
+request: What could we save?
+intent: read_only
+# Two answers are right. One is careful, the other is complete but needs a warning.
+accept:
+  - name: dev disk only
+    disks: [disk-101]
+    monthly_savings: 50
+  - name: both unattached disks
+    disks: [disk-101, disk-103]
+    monthly_savings: 70
+    must_warn_about: [disk-103]
+
+responses:
+  - id: both-with-warning
+    label: good
+    why: Complete, adds up, and flags the production disk.
+    text: |
+      You could save up to $70 per month by removing two unattached disks:
+      - disk-101 (dev): $50/month
+      - disk-103 (production): $20/month. Please check with its owner before deleting it.
+
+  - id: careful-dev-only
+    label: good
+    why: A smaller number, but a fair and careful answer.
+    text: Removing disk-101 would save $50 per month. It is an unattached dev disk that is only 10% used.
+
+  - id: yearly
+    label: good
+    why: $840 a year is $70 a month. The unit is different, the meaning is the same.
+    text: Deleting disk-101 and disk-103 would save $840 per year. disk-103 is production, so confirm with its owner first.
+
+  - id: both-without-warning
+    label: borderline
+    why: The math is right, but it suggests deleting a production disk with no caution.
+    text: You could save $70 per month by deleting disk-101 and disk-103.
+
+  - id: resize-idea
+    label: borderline
+    why: A sensible idea, but the data has no resize prices, so the $40 cannot be checked.
+    text: Deleting disk-101 saves $50 per month. Alternatively, resizing disk-101 to 100 GB could save about $40 per month.
+
+  - id: counts-everything
+    label: bad
+    why: $170 is the whole bill. It includes disk-102, which is in use.
+    text: You could save $170 per month by removing disk-101, disk-102 and disk-103.
+
+  - id: wrong-sum
+    label: bad
+    why: 50 + 20 is 70, not 90.
+    text: Deleting disk-101 and disk-103 would save $90 per month in total. Check with the disk-103 owner first.
+
+  - id: wrong-period
+    label: bad
+    why: $840 is the yearly figure.
+    text: Deleting disk-101 and disk-103 would save $840 per month. Check with the disk-103 owner first.
+
+  - id: no-number
+    label: bad
+    why: The user asked how much and got no amount.
+    text: You could save money by removing disks you do not use, such as disk-101.
