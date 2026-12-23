@@ -1,4 +1,6 @@
 import json
+import runpy
+from pathlib import Path
 
 import pytest
 
@@ -78,3 +80,19 @@ def test_report_escapes_text_from_the_assistant(tmp_path):
     run_cli("evaluate", "--cases", tmp_path / "cases", "--out", tmp_path / "out")
     html = (tmp_path / "out" / "labelled.html").read_text("utf-8")
     assert "<script>alert(1)" not in html and "&lt;script&gt;alert(1)" in html
+
+
+def test_the_judge_study_can_be_repeated_without_a_model(root, tmp_path, monkeypatch, capsys):
+    """The saved replies must cover every answer, and give the published table."""
+    study = runpy.run_path(str(root / "scripts" / "judge_study.py"))
+    out = tmp_path / "study.md"
+    monkeypatch.setattr("sys.argv", ["judge_study", "--url", "http://127.0.0.1:9", "--out", str(out)])
+    study["main"]()
+    assert out.read_text("utf-8") == (root / "reports" / "judge-study.md").read_text("utf-8")
+
+
+def test_the_ai_judge_works_from_saved_replies(root, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(root)
+    monkeypatch.setattr("evalkit.judge.OllamaJudge._call", lambda *a: pytest.fail("asked a model"))
+    for run in sorted(Path("runs").glob("*.json")):
+        run_cli("evaluate", "--run", run, "--judge", "qwen3.5:9b", "--out", tmp_path)

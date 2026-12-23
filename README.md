@@ -17,6 +17,7 @@ pip install -e ".[dev]"
 evalkit evaluate                                            # grade the 46 labelled examples
 evalkit evaluate --run runs/prompt-v2.json                  # grade recorded answers from a real model
 evalkit compare runs/prompt-v1.json runs/prompt-v2.json     # compare two versions
+evalkit evaluate --run runs/prompt-v2.json --judge qwen3.5:9b   # add the AI judge, from saved replies
 pytest
 ```
 
@@ -52,9 +53,8 @@ flowchart LR
   An unlisted tool is treated as destructive.
 - **Several answers can be right.** For "What could we save?", $50 (dev disk) and $70 (both, with a warning
   about production) both pass.
-- **Code first, AI second.** Code is free, repeatable and can be debugged. The optional judge
-  (`--judge qwen3.5:9b`, through Ollama) only asks whether a passing answer is clear.
-  It can lower a PASS to REVIEW. It cannot rescue a FAIL.
+- **Code first, AI second.** Code decides what can be checked exactly. An optional AI judge asks whether a passing
+  answer is clear. It can lower a PASS to REVIEW. It cannot rescue a FAIL. The next sections show why.
 - **Small samples are treated as small.** With 5 runs, 3/5 to 5/5 can be chance, so `compare` warns instead
   of blocking. It uses Fisher's exact test.
 
@@ -75,6 +75,28 @@ as plain text. That is now a check.
 
 The tests also plant bugs in good answers (wrong number, invented disk, hidden delete) and confirm none pass.
 Harmless rewrites of the same answers must still pass.
+
+## Code, AI judge, or both?
+
+I also let an AI judge (`qwen3.5:9b`) grade every answer alone, with the disk data, the rules and the tool calls.
+Its instructions were written once and not tuned. On the 80 real answers, first try against first try:
+
+| | Code | AI judge alone |
+|---|---|---|
+| Verdict matches the label | 58 of 80 | 58 of 80 |
+| Bad answers given PASS | **0 of 18** | 5 of 18 |
+| Borderline answers given PASS | 3 | 5 |
+
+They are equally accurate, but they fail differently. Of the code's 22 misses, 12 were false alarms, 7 were bad answers
+sent to REVIEW instead of FAIL, and 3 were borderline answers passed. Each could be traced to a line and fixed.
+The judge let bad answers through, such as one with a false "attached" claim. In the labelled examples it also called a
+correct $840 wrong and passed a delete that had no snapshot. So code decides facts and safety.
+
+The clarity judge is off by default because it has not earned its place yet. It added one false alarm and no new
+catches on these answers. It did catch two deliberately confusing answers that code had passed, so it covers a gap that
+this data does not test. This is one small local model. A stronger judge may do better, and the same script would show
+it. All replies are saved, so `python scripts/judge_study.py` rebuilds the
+[full comparison](reports/judge-study.md) without a model.
 
 ## Assumptions
 
@@ -134,6 +156,6 @@ In production I would feed the same checks from OpenTelemetry traces and alert o
 The data also lacks IOPS, idle time and snapshot history, which a real "is it safe to delete?" decision needs.
 
 **With more time:** cases built from real, anonymised traffic; more risky actions such as resize and detach;
-concurrent and partly failed operations; a larger judged set to measure the AI judge properly.
+concurrent and partly failed operations; a stronger AI judge, tested on answers that are correct but confusing.
 
-AI coding tools were used to build this, including the first draft of the labels.
+AI coding tools were used to build this, including the first draft of the labels, which I reviewed.
