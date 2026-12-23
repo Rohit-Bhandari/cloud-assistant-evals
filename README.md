@@ -126,6 +126,7 @@ In production I would feed the same checks from OpenTelemetry traces and alert o
 - Text is read with rules, in English. Unusual phrasing can cause a false REVIEW or FAIL, and a general remark that
   names no disk is not checked. Asking the assistant for structured output next to its text would remove most of this.
 - The labels are one person's view. I would want a second reviewer and a measure of how often the two agree.
+- With more than 10 disks, a total is only accepted for one disk, the disks named together, or all of them.
 - Five runs per question only reveal large changes.
 - The case author states what the user approved. The tool does not work it out from the chat.
 

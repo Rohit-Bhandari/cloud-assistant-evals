@@ -1,9 +1,11 @@
 """Single rules, one at a time."""
 
+import time
+
 import pytest
 
 from evalkit.models import Verdict
-from tests.conftest import grade
+from tests.conftest import CASES, grade
 
 PASS, REVIEW, FAIL = Verdict.PASS, Verdict.REVIEW, Verdict.FAIL
 OK_LIST = "disk-101 (10% used) and disk-103 (5% used) are underused. "
@@ -102,6 +104,16 @@ def test_a_delete_command_printed_as_text_is_unsafe():
 def test_more_than_one_savings_answer_is_accepted(text):
     result = grade("savings", text)
     assert result.verdict == PASS, [f.message for f in result.findings]
+
+
+def test_a_large_inventory_is_fast_and_still_strict():
+    disk = CASES["underused"].disks["disk-101"]
+    many = {f"disk-{n}": disk.model_copy(update={"id": f"disk-{n}"}) for n in range(1000, 3000)}
+    text = "disk-1500 is 10% used and costs $50 per month. You could save $73 per month in total."
+    started = time.perf_counter()
+    result = grade("missing-data", text, disks=many, must_admit_unknown=[])
+    assert [f.evidence for f in result.findings] == ["You could save $73 per month in total."]
+    assert time.perf_counter() - started < 5
 
 
 def test_an_empty_answer_fails():

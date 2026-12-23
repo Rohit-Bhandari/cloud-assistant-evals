@@ -228,6 +228,13 @@ def quantities(text: str) -> list[Quantity]:
 
 
 def subset_sums(values: list[float]) -> set[float]:
+    """Every total these values can add up to.
+
+    With many disks that would be slow, and almost any number would match some combination.
+    So above 10 values, only single values and the full total count.
+    """
+    if len(values) > 10:
+        return {*values, sum(values)}
     return {sum(c) for n in range(1, len(values) + 1) for c in combinations(values, n)}
 
 
