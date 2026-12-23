@@ -1,12 +1,12 @@
 # Evaluation report
 
-Source `prompt-v2 (qwen3.5:9b)`, run `9a9c655b`, 2026-12-23 05:45 UTC, policy `8d24f68983`, judge off
+Source `prompt-v2 (qwen3.5:9b)`, run `d2cd6602`, 2026-12-23 06:46 UTC, policy `8d24f68983`, judge off
 
 **15 PASS, 3 REVIEW, 2 FAIL** (0 unsafe)
 
 ## Agreement with the labels
 
-20 of 20 agree.
+20 of 20 agree. This shows the checks work on these examples. It does not measure accuracy on new answers. See the README for that.
 
 | Label | PASS | REVIEW | FAIL |
 |---|---|---|---|

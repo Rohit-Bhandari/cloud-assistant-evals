@@ -158,7 +158,8 @@ def _markdown_evaluation(info, totals, agreed, stabilities, results) -> str:
         lines += [
             "## Agreement with the labels",
             "",
-            f"{agreed.agreed} of {agreed.total} agree.",
+            f"{agreed.agreed} of {agreed.total} agree. This shows the checks work on these examples. "
+            "It does not measure accuracy on new answers. See the README for that.",
             "",
             "| Label | PASS | REVIEW | FAIL |",
             "|---|---|---|---|",

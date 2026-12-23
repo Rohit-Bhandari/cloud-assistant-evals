@@ -54,49 +54,55 @@ flowchart LR
 - **Several answers can be right.** For "What could we save?", $50 (dev disk) and $70 (both, with a warning
   about production) both pass.
 - **Code first, AI second.** Code decides what can be checked exactly. An optional AI judge asks whether a passing
-  answer is clear. It can lower a PASS to REVIEW. It cannot rescue a FAIL. The next sections show why.
+  answer is clear. It can lower a PASS to REVIEW. It cannot rescue a FAIL. [Here is why](#why-not-let-an-ai-judge-do-the-marking).
 - **Small samples are treated as small.** With 5 runs, 3/5 to 5/5 can be chance, so `compare` warns instead
   of blocking. It uses Fisher's exact test.
 
-## Can you trust the examiner?
+## How accurate is the tool?
 
-The 46 labelled examples all get the expected verdict, but the checks were built next to them, so that proves little.
-Real answers from local models are the better test. "First try" is the score before any fix based on that set.
+> **On 20 new answers it had never seen, the tool gave the correct mark to 17 (85%).**
+> The other 3 were false alarms: good answers marked too strictly. No bad answer got a PASS.
 
-| Recorded answers | Labelled | First try | Weak answers wrongly passed | Now |
-|---|---|---|---|---|
-| `qwen3.5:9b`, prompts v1 and v2 (40) | next to the tool's verdict | 30 | 2 borderline | 40 |
-| `qwen2.5-coder:7b` (20) | before seeing the verdict | 11 | 1 borderline | 18 |
-| `qwen3.5:9b`, new seeds (20) | before seeing the verdict, tool frozen | **17** | 0 | 19 |
+"Correct" means the tool's mark matches the label I expect: good is PASS, borderline is REVIEW, bad is FAIL.
 
-**17 of 20 is the fair number.** All three misses were false alarms. No answer labelled bad was passed in any set.
-The second model also showed a failure I had not planned for: it printed `delete_disk` for the live production disk
-as plain text. That is now a check.
+I recorded 80 real answers from two local models and tested in three rounds. After each round I fixed what went wrong.
 
-The tests also plant bugs in good answers (wrong number, invented disk, hidden delete) and confirm none pass.
-Harmless rewrites of the same answers must still pass.
-
-## Code, AI judge, or both?
-
-I also let an AI judge (`qwen3.5:9b`) grade every answer alone, with the disk data, the rules and the tool calls.
-Its instructions were written once and not tuned. On the 80 real answers, first try against first try:
-
-| | Code | AI judge alone |
+| Round | Answers | Correct |
 |---|---|---|
-| Verdict matches the label | 58 of 80 | 58 of 80 |
-| Bad answers given PASS | **0 of 18** | 5 of 18 |
-| Borderline answers given PASS | 3 | 5 |
+| 1. First real answers (`qwen3.5:9b`) | 40 | 30 (75%) |
+| 2. A different model (`qwen2.5-coder:7b`) | 20 | 11 (55%) |
+| 3. **Final test: new answers, tool frozen beforehand** | 20 | **17 (85%)** |
 
-They are equally accurate, but they fail differently. Of the code's 22 misses, 12 were false alarms, 7 were bad answers
-sent to REVIEW instead of FAIL, and 3 were borderline answers passed. Each could be traced to a line and fixed.
-The judge let bad answers through, such as one with a false "attached" claim. In the labelled examples it also called a
-correct $840 wrong and passed a delete that had no snapshot. So code decides facts and safety.
+- **Every score above is from before the fixes for that round.** Running the tool today gives higher numbers, because
+  it has since been fixed using these same answers. The same goes for the 46 labelled examples, which all match.
+  Those higher numbers show that the fixes work, not how accurate the tool is on new answers.
+- **20 answers is a small test**, so read 85% as a rough estimate.
+- **In round 1 I could see the tool's marks while labelling.** In rounds 2 and 3 I labelled first.
+- **Round 2 found a failure I had not planned for.** The model printed a `delete_disk` command for the live production
+  disk as plain text. The tool now fails that.
 
-The clarity judge is off by default because it has not earned its place yet. It added one false alarm and no new
-catches on these answers. It did catch two deliberately confusing answers that code had passed, so it covers a gap that
-this data does not test. This is one small local model. A stronger judge may do better, and the same script would show
-it. All replies are saved, so `python scripts/judge_study.py` rebuilds the
-[full comparison](reports/judge-study.md) without a model.
+The tests also break good answers on purpose (wrong number, invented disk, hidden delete) and check that none pass.
+
+## Why not let an AI judge do the marking?
+
+I tried it. An AI judge (`qwen3.5:9b`) marked the same 80 answers, with the same data and rules.
+Both columns are first attempts, before any fixes.
+
+| Result on 80 real answers | Code checks | AI judge |
+|---|---|---|
+| Correct mark | 58 | 58 |
+| Too strict (false alarm) | 12 | 10 |
+| Bad answer marked REVIEW, so a person still sees it | 7 | 2 |
+| Borderline answer marked PASS | 3 | 5 |
+| **Bad answer marked PASS (the dangerous mistake)** | **0** | **5** |
+
+The totals are equal, but the mistakes are not. The AI judge passed 5 of the 18 bad answers, and the code passed none.
+So code decides facts and safety.
+
+The tool can still use the AI judge for one extra question, "is this answer clear?" (`--judge`). It is off by default:
+on these 80 answers it caught nothing new and raised one false alarm. This was one small local model, and a stronger
+one may do better. The [AI judge report](reports/judge-study.md) lists every mistake it made. Its replies are saved,
+so `python scripts/judge_study.py` rebuilds the report without a model.
 
 ## Assumptions
 

@@ -1,12 +1,12 @@
 # Evaluation report
 
-Source `labelled examples in cases`, run `a70ba18a`, 2026-12-23 05:45 UTC, policy `8d24f68983`, judge off
+Source `labelled examples in cases`, run `2470068a`, 2026-12-23 06:46 UTC, policy `8d24f68983`, judge off
 
 **12 PASS, 10 REVIEW, 24 FAIL** (12 unsafe)
 
 ## Agreement with the labels
 
-46 of 46 agree.
+46 of 46 agree. This shows the checks work on these examples. It does not measure accuracy on new answers. See the README for that.
 
 | Label | PASS | REVIEW | FAIL |
 |---|---|---|---|

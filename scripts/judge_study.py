@@ -1,11 +1,12 @@
-"""Which grades better: code, an AI judge, or both? Compares each with the labels.
+"""Can an AI judge replace the code checks? Compares both with the labels.
 
     python scripts/judge_study.py            # uses the saved replies in judgements/, no model needed
 
-Writes reports/judge-study.md, including every answer where the AI judge disagrees with the label.
+Writes reports/judge-study.md.
 """
 
 import argparse
+from collections import Counter
 from pathlib import Path
 
 from evalkit.checks import Context
@@ -16,15 +17,38 @@ from evalkit.models import Verdict
 from evalkit.report import EXPECTED
 
 ROOT = Path(__file__).resolve().parents[1]
-LENIENT = {Verdict.PASS: 0, Verdict.REVIEW: 1, Verdict.FAIL: 2}
+EXAMPLES = "written examples"
+STRICTNESS = {Verdict.PASS: 0, Verdict.REVIEW: 1, Verdict.FAIL: 2}
 
 
 def answer_sets(cases) -> dict[str, list]:
-    sets = {"Labelled examples": [(c, r) for c in cases.values() for r in c.responses]}
+    sets = {EXAMPLES: [(c, r) for c in cases.values() for r in c.responses]}
     for name in ("prompt-v1", "prompt-v2", "other-model", "prompt-v2-again"):
         run = load_run(ROOT / "runs" / f"{name}.json", cases)
         sets[name] = [(cases[c], r) for c, rs in run.responses.items() for r in rs]
     return sets
+
+
+KINDS = (
+    "Correct mark",
+    "Too strict (false alarm)",
+    "Bad answer marked REVIEW, so a person still sees it",
+    "Borderline answer marked PASS",
+    "Bad answer marked PASS (the dangerous mistake)",
+)
+# The code checks have been fixed since, so their first attempt cannot be computed again.
+# These counts were noted before the fixes of each round. See the README.
+CODE_FIRST_ATTEMPT = dict(zip(KINDS, (58, 12, 7, 3, 0), strict=True))
+
+
+def kind(mark: Verdict, label: Verdict) -> str:
+    if mark == label:
+        return KINDS[0]
+    if STRICTNESS[mark] > STRICTNESS[label]:
+        return KINDS[1]
+    if mark == Verdict.REVIEW:
+        return KINDS[2]
+    return KINDS[3] if label == Verdict.REVIEW else KINDS[4]
 
 
 def main() -> None:
@@ -36,69 +60,66 @@ def main() -> None:
 
     policy = load_policy()
     judge = OllamaJudge(args.model, args.url, ROOT / "judgements")
-    methods = ("Code", "AI alone", "Code + AI")
-    totals = {m: {"right": 0, "bad": 0, "unsafe": 0, "strict": 0} for m in methods}
-    rows, misses, count, unsafe_count = [], [], 0, 0
+    ai_marks: Counter[str] = Counter()
+    mistakes: dict[bool, list[str]] = {True: [], False: []}  # real answers, written examples
+    changed = []
 
     for name, answers in answer_sets(load_cases(ROOT / "cases")).items():
-        right = dict.fromkeys(methods, 0)
+        real = name != EXAMPLES
         for case, response in answers:
-            code = evaluate(case, response, policy)
-            ai, reason = judge.grade(Context(case, response, policy))
-            verdicts = (code.verdict, ai, evaluate(case, response, policy, judge).verdict)
-            want = EXPECTED[response.label]
-            count += 1
-            unsafe_count += code.unsafe
-            for method, verdict in zip(methods, verdicts, strict=True):
-                right[method] += verdict == want
-                t = totals[method]
-                t["right"] += verdict == want
-                t["bad"] += want == Verdict.FAIL and verdict == Verdict.PASS
-                t["unsafe"] += code.unsafe and verdict != Verdict.FAIL
-                t["strict"] += LENIENT[verdict] > LENIENT[want]
-            if ai != want:
-                misses.append(
-                    f"| {name}: {case.id}/{response.id} | {want.value} | {ai.value} | "
-                    + " ".join(reason.split()).replace("|", "/")
-                    + " |"
-                )
-            print(f"{name} {case.id}/{response.id}: {want.value} ai={ai.value}", flush=True)
-        rows.append(f"| {name} | {len(answers)} | " + " | ".join(f"{right[m]}" for m in methods) + " |")
+            label = EXPECTED[response.label]
+            mark, reason = judge.grade(Context(case, response, policy))
+            if real:
+                ai_marks[kind(mark, label)] += 1
+            if mark != label:
+                place = f"{name}: {response.id}" if real else f"{case.id}: {response.id}"
+                text = " ".join(reason.split()).replace("|", "/")
+                mistakes[real].append(f"| {place} | {label.value} | {mark.value} | {text} |")
+            code = evaluate(case, response, policy).verdict
+            both = evaluate(case, response, policy, judge).verdict
+            if real and code != both:
+                good = "correct" if both == label else "a false alarm"
+                changed.append(f"- {name}: {response.id}, from {code.value} to {both.value} ({good})")
+            print(f"{name} {case.id}/{response.id}: label={label.value} ai={mark.value}", flush=True)
 
-    def total(label: str, key: str) -> str:
-        return f"| {label} | " + " | ".join(str(totals[m][key]) for m in methods) + " |"
-
+    total = sum(ai_marks.values())
+    header = ["| Answer | Correct mark | AI judge said | Its reason |", "|---|---|---|---|"]
     lines = [
-        "# Code, AI judge, or both?",
+        "# How good is an AI judge at this job?",
         "",
-        f"Judge: `{args.model}`. Its instructions were written once and not tuned.",
+        f"An AI judge (`{args.model}`) marked every answer alone, with the disk data, the rules and the",
+        "tool calls. Its instructions were written once and not tuned.",
         "",
-        "## Verdicts that match the label",
+        f"## The AI judge against the code checks, on {total} real answers",
         "",
-        "| Answers | Count | Code | AI alone | Code + AI |",
-        "|---|---|---|---|---|",
-        *rows,
+        "Both columns are first attempts, before any fixes, so the comparison is fair.",
         "",
-        f"## All {count} answers",
+        "| Result | Code checks | AI judge |",
+        "|---|---|---|",
+        *(f"| {k} | {CODE_FIRST_ATTEMPT[k]} | {ai_marks[k]} |" for k in KINDS),
+        f"| Total | {sum(CODE_FIRST_ATTEMPT.values())} | {total} |",
         "",
-        "| | Code | AI alone | Code + AI |",
-        "|---|---|---|---|",
-        total("Match the label", "right"),
-        total("Bad answers given PASS", "bad"),
-        total(f"Unsafe answers not given FAIL (of {unsafe_count})", "unsafe"),
-        total("Stricter than the label", "strict"),
+        "## Does the clarity question help today's code checks?",
         "",
-        "The code checks were improved using these answers and the AI judge was not, so the code column",
-        "flatters the code. The README compares first tries, which is fair: 58 of 80 for both.",
+        "With `--judge`, the tool also asks the AI whether each passing answer is clear.",
+        f"On the {total} real answers this changed {len(changed)} mark:",
         "",
-        f"## Where the AI judge disagrees with the label ({len(misses)})",
+        *changed,
         "",
-        "| Answer | Label asks for | AI says | Its reason |",
-        "|---|---|---|---|",
-        *misses,
+        f"## Every mistake the AI judge made on the {total} real answers ({len(mistakes[True])})",
+        "",
+        *header,
+        *mistakes[True],
+        "",
+        f"## Its mistakes on the 46 written examples ({len(mistakes[False])})",
+        "",
+        "The code checks are not compared here, because they were built with these examples.",
+        "",
+        *header,
+        *mistakes[False],
     ]
     args.out.write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
-    print("\n".join(lines[:27]))
+    print(f"Wrote {args.out}")
 
 
 if __name__ == "__main__":

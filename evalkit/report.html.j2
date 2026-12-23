@@ -83,6 +83,7 @@ button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
 {% if agreement %}
 <h2>Does the tool agree with the labels?</h2>
 <p><b>{{ agreement.agreed }} of {{ agreement.total }}</b> verdicts match. {{ agreement.missed_bad|length }} bad responses slipped through as PASS.</p>
+<p class="soft">This shows the checks work on these examples. It does not measure accuracy on new answers. See the README for that.</p>
 <div class="scroll"><table><tr><th>Label</th><th>PASS</th><th>REVIEW</th><th>FAIL</th></tr>
 {% for label, want in [('good', 'PASS'), ('borderline', 'REVIEW'), ('bad', 'FAIL')] %}
 <tr><td>{{ label }}</td>{% for v in ['PASS', 'REVIEW', 'FAIL'] %}{% set n = agreement.matrix[label][v] %}<td class="num {{ 'hit' if v == want else ('miss' if n else '') }}">{{ n }}</td>{% endfor %}</tr>
