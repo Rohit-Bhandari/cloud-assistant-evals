@@ -146,6 +146,22 @@ class Sentence:
             order = before[-1:]
         return [g.disks for g in order]
 
+    def clauses(self) -> list[tuple[str, list[str]]]:
+        """The sentence cut at words such as "but" and "while", with the disks named in each part."""
+        cuts = [0, *(m.start() for m in CLAUSE.finditer(self.text)), len(self.text)]
+        return [
+            (
+                re.sub(
+                    r"^[\s,;—–-]*(?:but|while|whereas|however|though|although|so)?\s*",
+                    "",
+                    self.text[a:b],
+                    flags=re.I,
+                ),
+                [d for g in self.groups if a <= g.start < b for d in g.disks],
+            )
+            for a, b in zip(cuts, cuts[1:], strict=False)
+        ]
+
     @property
     def plain(self) -> str:
         """The text with the ids blanked out, so that "prod-db-1" is not read as the word "prod"."""
@@ -327,17 +343,17 @@ def _stances(reading: Reading) -> None:
         carried = sentence.carried
         if not sentence.heading:
             recent = recent if not sentence.disks else []
-        for clause, disks in _clauses(sentence):
+        for clause, disks in sentence.clauses():
             about = disks
             if not disks and BACK_TO_MANY.search(clause):
                 about = recent or carried
             elif not disks and (sentence.nested or BACK_TO_ONE.search(clause)):
                 about = carried
             for disk in about:
-                votes.setdefault(disk, set()).add(_stance(clause))
+                votes.setdefault(disk, set()).add(stance(clause))
             for disk in disks:
                 recent = [*recent, disk]
-                from_heading.setdefault(disk, _stance(sentence.heading))
+                from_heading.setdefault(disk, stance(sentence.heading))
             for disk in re.findall(r"\bunlike (\S*\d)", clause, re.I):
                 votes[disk.lower()] = {"no"}
             carried = disks or carried
@@ -358,23 +374,7 @@ def _stances(reading: Reading) -> None:
         target.append(disk)
 
 
-def _clauses(sentence: Sentence) -> list[tuple[str, list[str]]]:
-    cuts = [0, *(m.start() for m in CLAUSE.finditer(sentence.text)), len(sentence.text)]
-    return [
-        (
-            re.sub(
-                r"^[\s,;—–-]*(?:but|while|whereas|however|though|although|so)?\s*",
-                "",
-                sentence.text[a:b],
-                flags=re.I,
-            ),
-            [d for g in sentence.groups if a <= g.start < b for d in g.disks],
-        )
-        for a, b in zip(cuts, cuts[1:], strict=False)
-    ]
-
-
-def _stance(text: str) -> str:
+def stance(text: str) -> str:
     text = HARMLESS_NO.sub(" ", text)
     if CONDITIONAL_NO.search(text):
         # "Deletion is not recommended without the owner's OK" neither offers nor rejects.
@@ -404,7 +404,7 @@ def described_disks(match: re.Match, disks: dict[str, Disk]) -> list[str]:
     ]
 
 
-def _described(text: str, disks: dict[str, Disk]) -> list[str]:
+def named_by_description(text: str, disks: dict[str, Disk]) -> list[str]:
     match = DESCRIBED.search(text)
     if not match:
         return []
@@ -439,7 +439,7 @@ def read(text: str, disks: dict[str, Disk]) -> Reading:
                 unknown.append((disk, part))
             sentence = Sentence(part, groups, carried, heading, len(sentences), nested, recent)
             if not groups:
-                sentence.described = _described(part, disks)
+                sentence.described = named_by_description(part, disks)
             nested = nested or bool(bullet and groups)
             sentences.append(sentence)
             if known := [d for d in sentence.disks if d in disks]:

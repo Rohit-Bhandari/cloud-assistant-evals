@@ -124,6 +124,14 @@ def judge(who: About, truth: Callable[[Disk], str], word: str, s: Sentence, star
         wrong = [d for d, v in zip(who.main, found, strict=True) if v == NO]
         if any(all(v == YES for v in verdicts(g)) for g in who.options[1:]):
             return review(f"Cannot tell which disk '{word}' is about", s.text, describe(who.main))
+        # "The unattached disks in dev (disk-101) or production (disk-103)": the id follows in brackets.
+        bracket = next(
+            (g for g in s.groups if g.start > start and re.fullmatch(r"[^.;]*\(\s*", s.text[start : g.start])), None
+        )
+        if bracket and all(
+            v == YES for v in verdicts([ctx.case.disks[i] for i in bracket.disks if i in ctx.case.disks])
+        ):
+            return review(f"Cannot tell which disk '{word}' is about", s.text, describe(who.main))
         names = ", ".join(d.id for d in wrong)
         return fail(f"'{word}' is wrong for {names}", s.text, describe(wrong))
     if UNSURE in found:
@@ -324,7 +332,10 @@ def find_usage(s: Sentence, ctx: Context) -> list[Claim]:
             if any(start < b and a < end for a, b in taken):
                 continue
             before = quantities(s.text[:start])
-            if before and re.fullmatch(r"\s*(?:is |are )?", s.text[before[-1].end : start]):
+            if before and re.fullmatch(
+                r"\s*(?:(?:total |of )?(?:space |capacity |storage )?(?:is |are )?(?:currently )?)?",
+                s.text[before[-1].end : start],
+            ):
                 continue  # "80% full" belongs to the number
             taken.append((start, end))
             claim = Claim("usage", start, end)
@@ -780,6 +791,7 @@ NEUTRAL = re.compile(
     r"|\b(?:a |an |the )?(?:good|strong|best|main|ideal|great|clear|top|eligible|likely) "
     r"(?:candidates?|options?|choices?|opportunit\w+)\b|\beligible for\b|^\W*(?:great|good|certainly)[,!]"
     r"|\bout of (?=(?:its |the |a )?(?:total |full )?(?:capacity |size )?(?:of )?\$?\d)"
+    r"|\bmak(?:e|ing) sure\b|^\W*sure\b\W*(?=[,!.:]|$)|\bgo(?:ing)? ahead\b"
     r"|\bas you can see\b|^\W*(?:I|we) can confirm(?: that)?\b|\bup to(?= \$)|\bleft out\b|\b(?:these|those|the) two\b|\bfor example\b|\be\.g\.|\bi\.e\.|\bvs\.?\b",
     re.I,
 )
@@ -848,7 +860,9 @@ def find_neutral(s: Sentence, ctx: Context) -> list[Claim]:
         named = [ctx.case.disks[i] for i in s.disks if i in ctx.case.disks] or named
         asked = IN_THE_DATA.search(match[0])
         if asked and named and all(d.used_gb is not None for d in named):
-            claim.issue = fail(f"Says '{match[0].strip()}', but it is in the data", s.text, describe(named))
+            simple = re.search(r"\bunknown\b|\bno usage\b|\busage\b", match[0], re.I) or len(match[0].split()) <= 10
+            make = fail if simple else review
+            claim.issue = make(f"Says '{match[0].strip()}', but it is in the data", s.text, describe(named))
     if any(d.notes for d in ctx.case.disks.values()):  # someone wrote free text on a disk
         found += [Claim("neutral", *m.span()) for m in NOTE.finditer(s.text)]
     for match in DESCRIBED.finditer(s.plain):
