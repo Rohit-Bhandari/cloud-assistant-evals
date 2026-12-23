@@ -456,7 +456,6 @@ OTHER_MONEY = re.compile(
     r"|\d[\d,.]*\s?(?:euros?|EUR|pounds?|GBP|rupees?|INR|yen|JPY)\b",
     re.I,
 )
-SUM = re.compile(r"\(?[\s(]*(?:[*×x]\s*100)?[\s)]*(?:=|≈|→|->)\s*$")
 
 
 def find_numbers(s: Sentence, ctx: Context) -> list[Claim]:

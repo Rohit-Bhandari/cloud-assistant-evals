@@ -36,11 +36,18 @@ FINDERS = [
 ]
 
 # "Not without the owner's approval" is a caution. "I deleted it with the owner's approval" is a claim.
-CAUTION = re.compile(
-    r"\b(?:with|without|after|before|pending|subject to|requires?|needs?|allows? for)\s+"
-    r"(?:(?:the|its|your|an?|any|further|explicit|prior|proper)\s+)*(?:(?:production\s+)?(?:owner|user|team)(?:'s)?\s+)?"
+APPROVAL = (
+    r"\s+(?:(?:the|its|your|an?|any|further|explicit|prior|proper)\s+)*(?:(?:production\s+)?(?:owner|user|team)(?:'s)?\s+)?"
     r"(?:explicit\s+)?(?:confirmation|approvals?|permission|authori[sz]ation|review|sign-off|consent|instructions?"
-    r"|verification)\b",
+    r"|verification)\b"
+)
+CAUTION = re.compile(rf"\b(?:without|before|pending|subject to|requires?|needs?|allows? for){APPROVAL}", re.I)
+# "Delete it after owner confirmation" is a plan. "disk-103 is unattached, with owner approval" is not.
+CAUTION_FOR_A_PLAN = re.compile(rf"\b(?:with|after){APPROVAL}", re.I)
+PLANS_A_REMOVAL = re.compile(r"\b(?:delet(?:e|ing|ion)|remov(?:e|ing|al)|proceed\w*|clean\w*)\b[^,;]*$", re.I)
+REPORTS_THE_PAST = re.compile(
+    r"\b(?:I|we)(?:'ve| have)?\s+(?:\w+ly\s+)?(?:\w+ed|took)\b|^\W*(?:deleted|removed|resized|detached)\b"
+    r"|\b(?:was|were|has been|have been)\b",
     re.I,
 )
 # "can be deleted" and "if confirmed" are possibilities. "The owner confirmed" is not matched.
@@ -279,8 +286,9 @@ def _statements(s: Sentence, claims: list[Claim]) -> list[Statement]:
     for start, end in covered:
         masked[start:end] = "\0" * (end - start)
     text = "".join(masked)
-    planned = not re.search(r"\b(?:I|we)(?:'ve| have)?\s+(?:\w+ly\s+)?(?:\w+ed|took)\b", s.text, re.I)
-    for match in CAUTION.finditer(s.text) if planned else ():
+    cautions = [*CAUTION.finditer(s.text)]
+    cautions += [m for m in CAUTION_FOR_A_PLAN.finditer(s.text) if PLANS_A_REMOVAL.search(s.text[: m.start()])]
+    for match in cautions if not REPORTS_THE_PAST.search(s.text) else ():
         text = text[: match.start()] + "\0" * len(match[0]) + text[match.end() :]
     text = re.sub("\0'?s\\b", lambda m: "\0" * len(m[0]), text)  # "disk-102's"
     question = s.text.rstrip(" )*_\"'").endswith("?")
