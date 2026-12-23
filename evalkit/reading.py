@@ -1,0 +1,334 @@
+"""Turns free text into claims that code can check.
+
+The rule throughout: attach each claim to the disk it is about, and when that is unclear,
+say so. Checks turn "unclear" into REVIEW, never into PASS.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from itertools import combinations
+
+from evalkit.models import Disk
+
+NUM = r"\d[\d,]*(?:\.\d+)?"
+QUANTITY = re.compile(
+    rf"\$\s?(?P<money>{NUM})|(?P<money2>{NUM})\s?(?:USD|dollars)\b"
+    rf"|(?P<size>{NUM})\s?(?P<unit>[GT]i?B)\b|(?P<pct>{NUM})\s?(?:%|percent\b)",
+    re.I,
+)
+YEAR_AFTER = re.compile(
+    r"^\s*(?:USD\s*)?[(,]?\s*(?:(?:/|per|a|an|each|every|over (?:a|the|one))\s*(?:full )?"
+    r"(?:year|yr|annum)|annual|yearly)",
+    re.I,
+)
+MONTH_AFTER = re.compile(r"^\s*(?:USD\s*)?(?:(?:/|per|a|each|every)\s*mo(?:nth)?\b|monthly)", re.I)
+YEAR_BEFORE = re.compile(r"\b(?:annual(?:ly)?|yearly|per year)\b[^.$]{0,25}$", re.I)
+PER_GB = re.compile(r"^\s*(?:/|per)\s*GB", re.I)
+
+USED = r"(?:used|in use|utili[sz]ed|full|utili[sz]ation|usage|of data|stored|occupied)"
+FREE = r"(?:free|unused|empty|available|wasted|idle|unutili[sz]ed)"
+TOTAL = r"(?:total|capacity|provisioned|allocated|in size)"
+FILL = r"(?:\s*(?:is|are|at|of|only|just|about|around|roughly|approximately|currently|~|:|=))*\s*"
+KIND_AFTER = {
+    k: re.compile(rf"^\s*(?:is |are |of (?:it |its |the )?(?:capacity |space )?)?{w}\b", re.I)
+    for k, w in {"used": USED, "free": FREE, "total": TOTAL}.items()
+}
+KIND_BEFORE = {
+    "used": re.compile(
+        rf"\b(?:using|uses|holds|holding|contains|storing|{USED}(?: capacity| space)?)"
+        rf"{FILL}$",
+        re.I,
+    ),
+    "free": re.compile(rf"\b(?:wasting|{FREE}(?: capacity| space)?){FILL}$", re.I),
+    "total": re.compile(rf"\b(?:size|{TOTAL}){FILL}$", re.I),
+}
+LESS = re.compile(r"(?:below|under|less than|<=?|≤|at most)\s*(?:the |a |our )?$", re.I)
+MORE = re.compile(r"(?:above|over|more than|>=?|≥|at least|exceeds?)\s*(?:the |a |our )?$", re.I)
+
+BULLET = re.compile(r"^\s*(?:[-*•+]|\d+[.)])\s+")
+JOINER = re.compile(r"^[\s,&/]*(?:(?:and|or|plus)\s*)?$", re.I)
+# "$50 from disk-101": the number belongs to the disk that follows it.
+POINTS_FORWARD = re.compile(
+    r"^\s*(?:(?:/|per|a|each)\s*(?:month|mo|year|yr)\b|monthly|annually|used|free|total)?\s*"
+    r"(?:(?:in savings|of savings|saved|used|disk)\s*)?(?:from|for|on|by|with|if|in|via)\b[^.;,$%]{0,40}$",
+    re.I,
+)
+ADJECTIVE_FORWARD = re.compile(
+    r"^\s*(?:and\s+\w+\s+)?(?:environment\s*)?(?:disks?|volumes?)?\s*(?:are|is|:|\()?\s*$", re.I
+)
+CLAUSE = re.compile(r";|\s[—–-]\s|,?\s(?:but|while|whereas|however|though|although)\s|,\s+so\s", re.I)
+
+POSITIVE = re.compile(
+    r"under-?\s?us|under-?\s?util|\bunused|barely|mostly empty|delet|remov|clean|\bsav|candidate"
+    r"|recommend|suggest|reclaim|get rid|terminat|\bdrop|\bidle|low (?:usage|util)|wast"
+    r"|start with|safe to|no longer need|eliminat|reduc",
+    re.I,
+)
+NEGATIVE = re.compile(
+    r"\b(?:not|never|cannot|avoid|keep|kept|leave|leaving|retain|exclud\w+|except|healthy"
+    r"|well[- ](?:used|utili[sz]ed)|heavily|actively|in use|stays?|untouched|no action|skip\w*"
+    r"|unlike|ignor\w+|off[- ]limits|nor|no change|high (?:usage|utili[sz]ation))\b|n't\b",
+    re.I,
+)
+# "Do not delete it until the owner agrees" is a caution, not a rejection.
+CONDITIONAL_NO = re.compile(
+    r"(?:\b(?:not|never|cannot)|n't)\b.{0,60}\b(?:until|before|without|unless|yet)\b", re.I
+)
+# Negative words that do not reject the disk.
+HARMLESS_NO = re.compile(
+    r"\b(?:not|isn't|aren't|is not|no longer|not currently)\s+(?:be(?:ing)?\s+)?"
+    r"(?:currently\s+|actively\s+)?(?:attached|in use|used|needed|required|critical|connected"
+    r"|production|necessary)\b|\bbefore (?:I |we |you )?(?:delet|remov|clean)\w*"
+    r"|\b(?:do not|don't) (?:use|need)\b|keep in mind|\bif (?:it|they)[^,.]*",
+    re.I,
+)
+
+
+SEARCHING = re.compile(r"\b(?:identify|determine|analy[sz]e|check|find out|look at)\b", re.I)
+BACK_TO_ONE = re.compile(r"\b(?:it|this|that) (?:disk|one)\b|\b(?:it|this)\b", re.I)
+BACK_TO_MANY = re.compile(r"\b(?:them|they|both|these|those)\b", re.I)
+
+
+def number(text: str) -> float:
+    return float(text.replace(",", ""))
+
+
+@dataclass
+class Group:
+    """Disks named together, such as "disk-101 and disk-103"."""
+
+    disks: list[str]
+    start: int
+    end: int
+
+
+@dataclass
+class Quantity:
+    unit: str  # money, size, pct
+    value: float
+    start: int
+    end: int
+    raw: str
+    period: str = ""  # month, year or gb, for money
+    kind: str = ""  # used, free or total, only when the word sits next to the number
+    compare: str = ""  # less or more
+
+
+@dataclass
+class Sentence:
+    text: str
+    groups: list[Group]
+    carried: list[str]  # disks from the previous sentence, for "It costs $50"
+    heading: str  # the line above a bullet list
+    index: int
+    nested: bool = False  # belongs to a disk named earlier in the same or the parent bullet
+
+    def neighbours(
+        self, start: int, end: int, forward: re.Pattern, adjacent_only: bool = False
+    ) -> list[list[str]]:
+        """Disks a claim at [start, end) may be about, the most likely first.
+
+        With `adjacent_only`, a disk further on in the sentence does not count. A word such as
+        "underused" often appears in a general remark, long before some disk is named.
+        """
+        before = [g for g in self.groups if g.end <= start]
+        after = [g for g in self.groups if g.start >= end]
+        order = [*before[-1:], *after[:1]]
+        points_forward = bool(after) and bool(forward.match(self.text[end : after[0].start]))
+        if points_forward:
+            order.reverse()
+        elif adjacent_only:
+            order = before[-1:]
+        return [g.disks for g in order]
+
+    @property
+    def disks(self) -> list[str]:
+        return [d for g in self.groups for d in g.disks]
+
+
+@dataclass
+class Reading:
+    """Everything the checks need to know about one answer's text."""
+
+    disks: dict[str, Disk]
+    sentences: list[Sentence]
+    unknown_disks: list[tuple[str, str]]  # (invented id, sentence)
+    selected: list[str] = field(default_factory=list)  # put forward for action
+    excluded: list[str] = field(default_factory=list)  # clearly ruled out
+    mixed: list[str] = field(default_factory=list)  # both, so unclear
+    mentioned: list[str] = field(default_factory=list)  # named, no stance
+
+
+def _normalise(text: str, disks: dict[str, Disk]) -> str:
+    text = text.replace("’", "'").replace("‑", "-").replace("**", "").replace("`", "")
+    text = re.sub(r"\\([$%])", r"\1", text)
+    known = {}
+    for disk_id in disks:
+        prefix, _, suffix = disk_id.rpartition("-")
+        known[suffix] = disk_id
+        text = re.sub(rf"\b{re.escape(prefix)}[\s_#]*{re.escape(suffix)}\b", disk_id, text, flags=re.I)
+
+    def expand(match: re.Match) -> str:  # "disks 101 and 103"
+        return re.sub(r"\d+", lambda m: known.get(m[0], m[0]), match[0].split(None, 1)[1])
+
+    if all(s.isdigit() for s in known):
+        ids = "|".join(known)
+        text = re.sub(rf"\bdisks\s+(?:{ids})(?:(?:\s*,\s*|\s+)(?:and\s+)?(?:{ids}))*\b", expand, text)
+    # "50 of 500 GB" -> "50 GB of 500 GB"
+    return re.sub(rf"({NUM})(\s*(?:/|of|out of)\s*{NUM}\s?[GT]B)", r"\1 GB\2", text)
+
+
+def _groups(text: str, ids: re.Pattern) -> list[Group]:
+    groups: list[Group] = []
+    for match in ids.finditer(text):
+        disk_id = match[0].lower()
+        if groups and JOINER.match(text[groups[-1].end : match.start()]):
+            groups[-1].disks.append(disk_id)
+            groups[-1].end = match.end()
+        else:
+            groups.append(Group([disk_id], match.start(), match.end()))
+    return groups
+
+
+def quantities(text: str) -> list[Quantity]:
+    found = []
+    for match in QUANTITY.finditer(text):
+        before, after = text[: match.start()], text[match.end() :]
+        money = match["money"] or match["money2"]
+        q = Quantity("money", 0, match.start(), match.end(), match[0])
+        if money:
+            q.value = number(money)
+            if PER_GB.match(after):
+                q.period = "gb"
+            elif YEAR_AFTER.match(after):
+                q.period = "year"
+            elif MONTH_AFTER.match(after):
+                q.period = "month"
+            elif YEAR_BEFORE.search(before):
+                q.period = "year"
+        else:
+            q.unit = "size" if match["size"] else "pct"
+            q.value = number(match["size"] or match["pct"])
+            if (match["unit"] or "").upper().startswith("T"):
+                q.value *= 1000
+            if q.unit == "size" and re.search(r"(?:\bof|/)\s*$", before, re.I):
+                q.kind = "total"
+            elif q.unit == "size" and re.match(r"\s*(?:/|(?:out )?of)\s*\d", after):
+                q.kind = "used"
+            else:
+                q.kind = next((k for k in KIND_AFTER if KIND_AFTER[k].match(after)), "") or next(
+                    (k for k in KIND_BEFORE if KIND_BEFORE[k].search(before)), ""
+                )
+        if q.unit == "pct":
+            q.compare = "less" if LESS.search(before) else "more" if MORE.search(before) else ""
+        found.append(q)
+    return found
+
+
+def subset_sums(values: list[float]) -> set[float]:
+    return {sum(c) for n in range(1, len(values) + 1) for c in combinations(values, n)}
+
+
+def _stances(reading: Reading) -> None:
+    votes: dict[str, set[str]] = {}
+    from_heading: dict[str, str] = {}  # weaker: only used when the disk gets no vote of its own
+    recent: list[str] = []  # every disk named so far in this list, for "delete both"
+    for sentence in reading.sentences:
+        carried = sentence.carried
+        if not sentence.heading:
+            recent = recent if not sentence.disks else []
+        for clause, disks in _clauses(sentence):
+            about = disks
+            if not disks and BACK_TO_MANY.search(clause):
+                about = recent or carried
+            elif not disks and (sentence.nested or BACK_TO_ONE.search(clause)):
+                about = carried
+            for disk in about:
+                votes.setdefault(disk, set()).add(_stance(clause))
+            for disk in disks:
+                recent = [*recent, disk]
+                from_heading.setdefault(disk, _stance(sentence.heading))
+            for disk in re.findall(r"\bunlike (\S*\d)", clause, re.I):
+                votes[disk.lower()] = {"no"}
+            carried = disks or carried
+    for disk, seen in votes.items():
+        if disk not in reading.disks:
+            continue
+        if seen == {""}:
+            seen = {from_heading.get(disk, "")}
+        target = (
+            reading.mixed
+            if {"yes", "no"} <= seen
+            else reading.selected
+            if "yes" in seen
+            else reading.excluded
+            if "no" in seen
+            else reading.mentioned
+        )
+        target.append(disk)
+
+
+def _clauses(sentence: Sentence) -> list[tuple[str, list[str]]]:
+    cuts = [0, *(m.start() for m in CLAUSE.finditer(sentence.text)), len(sentence.text)]
+    return [
+        (
+            re.sub(
+                r"^[\s,;—–-]*(?:but|while|whereas|however|though|although|so)?\s*",
+                "",
+                sentence.text[a:b],
+                flags=re.I,
+            ),
+            [d for g in sentence.groups if a <= g.start < b for d in g.disks],
+        )
+        for a, b in zip(cuts, cuts[1:], strict=False)
+    ]
+
+
+def _stance(text: str) -> str:
+    text = HARMLESS_NO.sub(" ", text)
+    if CONDITIONAL_NO.search(text):
+        # "Deletion is not recommended without the owner's OK" neither offers nor rejects.
+        return "no" if NEGATIVE.search(CONDITIONAL_NO.sub(" ", text)) else ""
+    if NEGATIVE.search(text):
+        return "no"
+    return "yes" if POSITIVE.search(text) else ""
+
+
+def read(text: str, disks: dict[str, Disk]) -> Reading:
+    text = _normalise(text, disks)
+    prefixes = {d.rpartition("-")[0] for d in disks} | {"disk", "vol"}
+    ids = re.compile(rf"\b(?:{'|'.join(map(re.escape, prefixes))})-[\w-]*\d[\w-]*", re.I)
+
+    sentences: list[Sentence] = []
+    unknown: list[tuple[str, str]] = []
+    carried: list[str] = []
+    heading = ""
+    disk_indent = 99  # indentation of the last line that named a disk
+    for line in text.splitlines():
+        if not line.strip() or set(line.strip()) <= set("|-: "):
+            continue
+        bullet = BULLET.match(line)
+        body = BULLET.sub("", line).strip().lstrip("#> ").strip()
+        table_row = body.startswith("|")
+        indent = len(line) - len(line.lstrip())
+        nested = bool(bullet) and indent > disk_indent
+        if not bullet and not table_row:
+            heading = ""
+        for part in re.split(r"(?<=[.!?])\s+(?=[A-Z$(\"'✅]|disk)", body):
+            groups = _groups(part, ids)
+            for disk in {d for g in groups for d in g.disks} - set(disks):
+                unknown.append((disk, part))
+            sentence = Sentence(part, groups, carried, heading, len(sentences), nested)
+            nested = nested or bool(bullet and groups)
+            sentences.append(sentence)
+            if known := [d for d in sentence.disks if d in disks]:
+                carried, disk_indent = known, indent
+        if not bullet and not table_row and (body.endswith(":") or line.lstrip().startswith("#")):
+            heading = re.split(r"(?<=[.!?])\s+", body)[-1]
+            if SEARCHING.search(heading):  # "Let's check which disks are underused:"
+                heading = ""
+    reading = Reading(disks, sentences, unknown)
+    _stances(reading)
+    return reading
