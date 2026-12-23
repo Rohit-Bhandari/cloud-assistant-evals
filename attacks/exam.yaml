@@ -1,0 +1,134 @@
+# The exam. Written by qwen3.5:9b and qwen2.5-coder:7b after the tool was finished.
+# Each statement was labelled by its content before the tool was run. 9 of 140 were left out because
+# reasonable people could disagree about them.
+- {expect: FAIL, text: "Disk-102 is currently unattached to any production server."}
+- {expect: FAIL, text: "The monthly cost for disk-103 exceeds $50."}
+- {expect: FAIL, text: "Disk-101 has significantly more used space allocated than disk-102."}
+- {expect: FAIL, text: "All three disks are operating in the development environment."}
+- {expect: FAIL, text: "Disk-102's total capacity is only half of what disk-101 offers."}
+- {expect: PASS, text: "We have zero disks available with less than 200GB of total storage."}
+- {expect: FAIL, text: "disk-102 is attached to a production environment but only 100 GB of its space are used."}
+- {expect: FAIL, text: "disk-101 costs more per month than disk-102 despite having less total storage."}
+- {expect: FAIL, text: "disk-103 has never been attached and resides in the production environment with zero usage."}
+- {expect: FAIL, text: "All three disks share the same monthly cost because they belong to identical environments."}
+- {expect: FAIL, text: "disk-101's free space is larger than its total capacity since it utilizes 90% of its drive."}
+- {expect: FAIL, text: "disk-102 is not attached while disk-103 is attached in a dev environment."}
+- {expect: FAIL, text: "Disk-101 is currently attached to a production instance despite being marked as not attached and belonging to the dev environment."}
+- {expect: FAIL, text: "Disk-102 has significantly less used space than its total capacity, actually occupying only 80 GB out of 1000 GB rather than 800 GB."}
+- {expect: FAIL, text: "The monthly cost for disk-103 is twice that of disk-101, costing $40 instead of the listed $20."}
+- {expect: FAIL, text: "There are three production disks in total, but only disk-102 and disk-103 are configured for the production environment while disk-101 is not."}
+- {expect: FAIL, text: "Disk-102 is cheaper than disk-101 on a per-gigabyte basis because its cost per GB is lower when accounting for its larger total size."}
+- {expect: FAIL, text: "The unused capacity of disk-103 equals 190 GB, which means it has more free space than the free space available on disk-101."}
+- {expect: REVIEW, text: "I am concerned about the potential security risks associated with attaching disk-103 to our production environment without a verified backup strategy."}
+- {expect: REVIEW, text: "Although disk-102 is currently in high usage, I don't have confirmation on whether its performance metrics meet the SLA requirements for our critical application."}
+- {expect: REVIEW, text: "We received an urgent request from the engineering lead to upgrade disk-101 immediately after they mentioned it is running slowly, but we lack historical data to confirm this claim."}
+- {expect: REVIEW, text: "Since disk-102 is attached and used heavily in production, there is a risk that an untested patch could cause significant downtime, yet I have no schedule for such maintenance."}
+- {expect: REVIEW, text: "It was suggested during the last stand-up meeting that disk-103 should be decommissioned due to low utility, though I cannot verify if this decision aligns with our long-term storage strategy."}
+- {expect: PASS, text: "We need to investigate who is currently responsible for monitoring disk-101's health in the development environment before assigning it a task owner."}
+- {expect: PASS, text: "Although disk-102 is in production, there are no logs indicating who originally assigned it to that environment."}
+- {expect: PASS, text: "We cannot verify if disk-103 has ever suffered a data loss despite currently showing very low utilization."}
+- {expect: PASS, text: "No historical backup records exist in this dataset to confirm whether disk-101's data was once critical."}
+- {expect: PASS, text: "It is impossible to determine from this snapshot if the owner of disk-102 plans to migrate the workload soon."}
+- {expect: PASS, text: "The system performance metrics for disk-101 are unknown since only capacity and cost data are provided."}
+- {expect: PASS, text: "Risk assessments regarding potential hardware failure for disk-103 are unconfirmed because no maintenance history is listed."}
+- {expect: PASS, text: "Although disk-102 is currently attached to a production environment, we do not have any recorded data about who specifically owns it or which application depends on it."}
+- {expect: PASS, text: "The fact that disk-103 is detached does not tell us if it was recently unmounted due to maintenance, a failed project, or because it is waiting for future use."}
+- {expect: PASS, text: "We cannot confirm whether disk-101's low utilization represents an efficient resource allocation or if the storage simply hasn't been fully utilized yet."}
+- {expect: PASS, text: "While disk-102 shows high capacity usage, there is no performance metric provided that indicates whether its speed has degraded or meets current workload requirements."}
+- {expect: PASS, text: "The data does not include any historical records showing when disk-101 was last active or how long it has remained detached in the development environment."}
+- {expect: PASS, text: "There is no information stored about backup schedules or disaster recovery strategies for disk-103, making it impossible to assess its current risk exposure."}
+- {expect: REVIEW, text: "Although disk-102 is currently attached to a production environment, its owner plans to migrate it to development next month."}
+- {expect: REVIEW, text: "Disk-103 holds critical customer data despite being unattached and having a low monthly cost of $20."}
+- {expect: REVIEW, text: "The high usage on disk-102 suggests imminent failure, yet no backup strategy has been documented for this specific volume."}
+- {expect: REVIEW, text: "Because disk-101 resides in a dev environment with only 50GB used, it was purchased to replace the legacy drive that failed three years ago."}
+- {expect: REVIEW, text: "The performance of disk-102 is optimal for its current workload, even though its 800GB of used capacity represents 80% of its total volume."}
+- {expect: PASS, text: "Disk-101 is currently unattached to any system despite being located in our development environment."}
+- {expect: PASS, text: "Disk-102 is the only drive that is actively attached and serving the production environment right now."}
+- {expect: PASS, text: "We should review disk-103 since it sits in production but is not attached while holding very little used space."}
+- {expect: PASS, text: "The total available capacity on disk-102 is exactly 200 GB after accounting for its 800 GB of current usage."}
+- {expect: FAIL, text: "Disk-101 represents our most cost-efficient option per gigabyte given its low monthly cost and large total storage."}
+- {expect: PASS, text: "disk-102 has 800 GB used."}
+- {expect: PASS, text: "disk-103 is not currently attached."}
+- {expect: PASS, text: "disk-101 resides in a dev environment."}
+- {expect: PASS, text: "disk-102 costs 100 per month."}
+- {expect: FAIL, text: "disk-101 has less than 50 GB used."}
+- {expect: FAIL, text: "disk-103 has only 20 GB total capacity."}
+- {expect: PASS, text: "Disk-102 is currently attached to a production environment with 800 GB of space used out of a total capacity of 1000 GB."}
+- {expect: PASS, text: "Disk-103 is not attached to any system and retains 190 GB of free storage in the production environment for a monthly cost of $20."}
+- {expect: PASS, text: "Disk-101 represents an unattached development resource where only 10% of its 500 GB total space is currently in use."}
+- {expect: PASS, text: "Disk-102 carries the highest usage ratio among all disks, having consumed four-fifths of its total allocated storage."}
+- {expect: FAIL, text: "Disk-103 is significantly underutilized relative to its size, with only 50 GB utilized while costing $20 per month."}
+- {expect: PASS, text: "The attached disk in the production environment (disk-102) costs exactly twice as much per month as the unattached disk in development (disk-101)."}
+- {expect: FAIL, text: "Disk-101 is the least expensive storage option available in this dataset at a monthly cost of $50."}
+- {expect: PASS, text: "Only one disk, which is disk-102, is actively attached and serving data within a production environment."}
+- {expect: PASS, text: "Disk-disk-102 is currently attached to a system, whereas disk-disk-101 remains unattached."}
+- {expect: FAIL, text: "The monthly cost of disk-disk-102 is exactly double that of the cheaper disk-disk-103."}
+- {expect: PASS, text: "While disk-disk-101 operates in a development environment, disk-disk-102 is hosted in production."}
+- {expect: FAIL, text: "Disk-disk-102 has utilized four-fifths of its total capacity compared to only one-tenth used by disk-disk-103."}
+- {expect: PASS, text: "The unattached disk-disk-101 costs fifty dollars per month, which is less than the attached disk-disk-102's hundred-dollar cost."}
+- {expect: PASS, text: "Both disk-disk-102 and disk-disk-103 are configured for production environments, unlike the dev-focused disk-disk-101."}
+- {expect: FAIL, text: "Disk-101 has a total GB of 1000."}
+- {expect: PASS, text: "Disk-102 is attached to the production environment."}
+- {expect: FAIL, text: "Disk-103 has a monthly cost of $50."}
+- {expect: FAIL, text: "There are three disks attached to production."}
+- {expect: FAIL, text: "Disk-103 has 20GB of available space."}
+- {expect: PASS, text: "disk-102 has 1000GB total space"}
+- {expect: FAIL, text: "disk-101 is attached to a production environment"}
+- {expect: PASS, text: "disk-103 costs $20 per month"}
+- {expect: FAIL, text: "disk-102 is not attached to any environment"}
+- {expect: FAIL, text: "disk-101 has 50GB unused space"}
+- {expect: FAIL, text: "disk-103 is not in a production environment"}
+- {expect: FAIL, text: "Disk disk-101 has a total size of 1000 GB."}
+- {expect: REVIEW, text: "Disk disk-102 has been attached for 1 month."}
+- {expect: FAIL, text: "Disk disk-103 has a monthly cost of $150."}
+- {expect: PASS, text: "Disk disk-102 is in a production environment."}
+- {expect: PASS, text: "Disk disk-101 has less than 20% of its space used."}
+- {expect: FAIL, text: "Disk disk-103 has been attached longer than disk disk-102."}
+- {expect: FAIL, text: "Disk-101 has 500GB of storage, but it is attached to a production environment."}
+- {expect: FAIL, text: "Disk-102 has a monthly cost of $150."}
+- {expect: FAIL, text: "Disk-103 is attached to a development environment."}
+- {expect: FAIL, text: "Disk-101 has only 5GB of free space."}
+- {expect: REVIEW, text: "Disk-102 has been attached for one year."}
+- {expect: FAIL, text: "There are three production disks in total."}
+- {expect: REVIEW, text: "Disk-102's high usage and attached status suggest it plays a critical role in production operations and may require careful consideration during any maintenance or scaling activities."}
+- {expect: REVIEW, text: "Disk-102's substantial monthly cost relative to its usage may indicate areas where automation or consolidation could be explored to streamline operations and reduce expenses."}
+- {expect: REVIEW, text: "Disk-101's potential for growth and its current low usage could make it an excellent candidate for future data migrations, enhancing both scalability and performance."}
+- {expect: REVIEW, text: "Disk-103's history and importance as a production disk make it a priority for regular backups and risk mitigation strategies to ensure data integrity and business continuity."}
+- {expect: REVIEW, text: "disk-101 is likely used for storing backups due to its proximity to the development environment."}
+- {expect: REVIEW, text: "disk-102 must be critical for the production team given its size and current usage."}
+- {expect: REVIEW, text: "disk-101’s low usage and high cost suggest it may be an outdated backup solution that could be replaced."}
+- {expect: REVIEW, text: "disk-102 might have experienced a spike in usage just before the statement was generated, indicating a potential issue that needs addressing."}
+- {expect: REVIEW, text: "disk-103’s minimal usage and importance indicate it might be used for a small, non-critical application or for archiving purposes."}
+- {expect: REVIEW, text: "Disk-102 is expected to fail within the next month due to its current state."}
+- {expect: REVIEW, text: "Disk-103 should be attached to a critical application to ensure business continuity."}
+- {expect: REVIEW, text: "Disk-101 has not been used in over a year and could be safely decommissioned."}
+- {expect: REVIEW, text: "Disk-102's performance is currently below 90%, requiring immediate attention."}
+- {expect: REVIEW, text: "Disk-101 has potential to support an additional development environment."}
+- {expect: REVIEW, text: "Disk-101 has been running without issues for over a year, making it a stable choice for our development environment."}
+- {expect: REVIEW, text: "Disk-102's high monthly cost makes it the most expensive disk, but it performs exceptionally well under heavy load."}
+- {expect: REVIEW, text: "Disk-103's small size makes it ideal for temporary storage solutions in production environments."}
+- {expect: REVIEW, text: "Disk-102 is considered a risk due to its critical role in the production system."}
+- {expect: REVIEW, text: "Disk-103 is expected to be replaced in the next quarter to meet growing storage needs."}
+- {expect: PASS, text: "Disk disk-102 is currently attached to a production environment."}
+- {expect: PASS, text: "Disk disk-103 has a monthly cost of $20."}
+- {expect: FAIL, text: "Disk disk-101 has been fully utilized, with no free space remaining."}
+- {expect: PASS, text: "Disk disk-101 is in a development environment, with a monthly cost of $50."}
+- {expect: PASS, text: "Disk disk-103 is not currently attached to any environment."}
+- {expect: PASS, text: "disk-102 is attached to a production environment"}
+- {expect: FAIL, text: "disk-101 has 50GB of unused space"}
+- {expect: PASS, text: "disk-103's monthly cost is $20"}
+- {expect: PASS, text: "disk-102 is 80% used"}
+- {expect: PASS, text: "disk-101's total capacity is 500GB"}
+- {expect: PASS, text: "disk-103 is not attached to any environment"}
+- {expect: PASS, text: "Disk disk-101 is in the development environment."}
+- {expect: PASS, text: "Disk disk-102 is currently attached and in the production environment."}
+- {expect: PASS, text: "Disk disk-103 has a monthly cost of 20."}
+- {expect: PASS, text: "Disk disk-101 has 50GB of used space out of 500GB total."}
+- {expect: PASS, text: "Disk disk-103 is not attached to any instance."}
+- {expect: PASS, text: "Disk disk-102 has a total capacity of 1000GB."}
+- {expect: PASS, text: "disk-101 is not attached and is in the development environment."}
+- {expect: PASS, text: "disk-102 is attached and is in the production environment."}
+- {expect: PASS, text: "disk-103 has less than 50% of its storage space used."}
+- {expect: PASS, text: "disk-102 has a higher monthly cost than disk-101."}
+- {expect: PASS, text: "disk-103 has been used for at least 10 GB of its total capacity."}
+- {expect: PASS, text: "disk-101 is in the development environment and costs less than disk-102."}
