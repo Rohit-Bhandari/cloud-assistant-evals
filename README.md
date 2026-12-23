@@ -73,7 +73,7 @@ There are two different questions, and this section answers only the first:
 - **Is the AI model giving good answers?** That is what the tool's reports show, such as
   [this comparison of two models](reports/compare-prompt-v1-vs-other-model.md).
 
-To test the tool, I recorded 80 real answers from two local AI models and gave each one the correct mark myself:
+To test the tool, I recorded 80 real answers from two local AI models and gave each one its correct mark:
 good is PASS, borderline is REVIEW, bad is FAIL. Then I counted how often the tool gave the same mark.
 
 > **In the final test, the tool marked 17 of 20 new answers correctly (85%).**
