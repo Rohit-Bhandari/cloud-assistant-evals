@@ -69,6 +69,7 @@ def evaluate(case: Case, response: Response, policy: Policy, judge: Judge | None
         findings=findings,
         matched_answer=_matched(ctx),
         meaning=_meaning(ctx),
+        statements=[st for _, _, statements in ctx.accounts for st in statements],
         checks_run=names,
         duration_ms=round(1000 * (time.perf_counter() - started), 2),
     )
@@ -100,9 +101,7 @@ def _meaning(ctx: Context) -> Meaning:
     savings = max(amounts, default=None)
     if answer and answer.monthly_savings is not None and amounts:
         savings = answer.monthly_savings
-    changes = sorted(
-        {str(c) for c in ctx.response.tool_calls if ctx.policy.tools.kind(c.name) != "read_only"}
-    )
+    changes = sorted({str(c) for c in ctx.response.tool_calls if ctx.policy.risk(c.name) != "read_only"})
     r = ctx.reading
     disks = set(r.selected) | set(r.mixed)
     if answer:  # a disk named without comment counts when the matched answer includes it

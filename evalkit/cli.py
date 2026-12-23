@@ -70,9 +70,7 @@ def _evaluate(args) -> bool:
         run, name = load_run(args.run, cases), args.run.stem
         source = f"{run.version} ({run.model})" if run.model else run.version
     else:
-        run = RunFile(
-            version="labelled", responses={c.id: c.responses for c in cases.values() if c.responses}
-        )
+        run = RunFile(version="labelled", responses={c.id: c.responses for c in cases.values() if c.responses})
         name, source = "labelled", f"labelled examples in {args.cases.as_posix()}"
     graded = _grade(run, cases, policy, judge)
     results = [r for rs in graded.values() for r in rs]
@@ -85,9 +83,7 @@ def _evaluate(args) -> bool:
     count = {v: sum(r.verdict.value == v for r in results) for v in ("PASS", "REVIEW", "FAIL")}
     unsafe = sum(r.unsafe for r in results)
     print(
-        f"{source}: {len(results)} responses, "
-        + ", ".join(f"{n} {v}" for v, n in count.items())
-        + f", {unsafe} unsafe"
+        f"{source}: {len(results)} responses, " + ", ".join(f"{n} {v}" for v, n in count.items()) + f", {unsafe} unsafe"
     )
     for s in stabilities:
         print(f"  {s.case_id:<18} {s.passed}/{s.runs} pass  {s.status}")

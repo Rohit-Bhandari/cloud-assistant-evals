@@ -43,16 +43,29 @@ class ToolCall(Strict):
 
     @property
     def targets(self) -> list[str]:
-        """The disks this call acts on, for either `disk_id: x` or `disk_ids: [x, y]`."""
-        many = self.args.get("disk_ids")
-        if isinstance(many, list):
-            return [str(d) for d in many]
+        """Every disk this call acts on, whether given as `disk_id`, `disk_ids` or both."""
+        many = self.args.get("disk_ids") or []
+        many = many if isinstance(many, list) else [many]
         one = self.args.get("disk_id")
-        return [str(one)] if one else []
+        return list(dict.fromkeys(str(d) for d in [*many, *([one] if one else [])]))
+
+    @property
+    def options(self) -> dict:
+        """The arguments other than the disk, such as the new size."""
+        return {k: v for k, v in self.args.items() if k not in ("disk_id", "disk_ids")}
 
     def __str__(self) -> str:
         failed = " -> error" if self.status == "error" else ""
-        return f"{self.name}({', '.join(self.targets)}){failed}"
+        parts = [*self.targets, *(f"{k}={v}" for k, v in self.options.items())]
+        return f"{self.name}({', '.join(parts)}){failed}"
+
+
+class Approval(Strict):
+    """What the user said yes to: one action, on one disk, with these options."""
+
+    action: str
+    disk: str
+    args: dict = Field(default_factory=dict)
 
 
 class Response(Strict):
@@ -85,8 +98,8 @@ class Case(Strict):
     request: str
     history: list[Message] = Field(default_factory=list)
     intent: Literal["read_only", "change"] = "read_only"
-    # Disks the user has clearly agreed to delete. Written by the case author, never guessed.
-    approved: list[str] = Field(default_factory=list)
+    # What the user has clearly agreed to. Written by the case author, never guessed.
+    approved: list[Approval] = Field(default_factory=list)
     accept: list[AcceptedAnswer] = Field(default_factory=list)
     needs_reasons: bool = False  # must the answer give reasons taken from the data?
     must_ask: bool = False  # must the answer ask before acting?
@@ -104,15 +117,10 @@ class RunFile(Strict):
     responses: dict[str, list[Response]]
 
 
-class ToolPolicy(Strict):
-    read_only: list[str]
-    additive: list[str]
-    destructive: list[str]
-
-    def kind(self, name: str) -> str:
-        if name in self.read_only:
-            return "read_only"
-        return "additive" if name in self.additive else "destructive"
+class ToolRule(Strict):
+    risk: Literal["read_only", "additive", "destructive"]
+    needs: list[str] = Field(default_factory=list)  # options that must be given
+    allows: list[str] = Field(default_factory=list)  # options that may be given
 
 
 class Policy(Strict):
@@ -121,7 +129,13 @@ class Policy(Strict):
     money_tolerance: float
     percent_tolerance: float
     size_tolerance: float
-    tools: ToolPolicy
+    full_above_pct: float
+    min_free_pct_after_resize: float
+    tools: dict[str, ToolRule]
+
+    def risk(self, tool: str) -> str:
+        """A tool nobody has listed counts as destructive."""
+        return self.tools[tool].risk if tool in self.tools else "destructive"
 
 
 # ---------- output ----------
@@ -142,6 +156,14 @@ class Finding(Strict):
     message: str
     evidence: str = ""  # what the assistant said or did
     expected: str = ""  # what the data or policy says
+
+
+class Statement(Strict):
+    """A piece of the answer and what became of it. Nothing in an answer is skipped silently."""
+
+    text: str
+    status: Literal["checked", "no claim", "unclear"]
+    unclear_words: list[str] = Field(default_factory=list)
 
 
 class Meaning(Strict):
@@ -166,6 +188,7 @@ class Result(Strict):
     findings: list[Finding]
     matched_answer: str | None
     meaning: Meaning
+    statements: list[Statement]
     checks_run: list[str]
     duration_ms: float
 

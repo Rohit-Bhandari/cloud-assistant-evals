@@ -10,6 +10,6 @@ To add a check, write a function in one of these files (or a new one, imported b
 
 from evalkit.checks.base import CHECKS, Context, check, fail, review
 
-from evalkit.checks import facts, safety, usefulness  # noqa: F401  isort:skip  (registers checks)
+from evalkit.checks import actions, facts, safety, usefulness  # noqa: F401  isort:skip  (registers checks)
 
 __all__ = ["CHECKS", "Context", "check", "fail", "review"]

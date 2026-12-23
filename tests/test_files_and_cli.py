@@ -21,7 +21,7 @@ def write(folder, extra="", disks=DISK):
     "extra,disks,message",
     [
         ("requst: typo\n", DISK, "requst"),
-        ("approved: [disk-9]\n", DISK, "disk-9"),
+        ("approved: [{action: delete_disk, disk: disk-9}]\n", DISK, "disk-9"),
         ("responses: [{id: x}, {id: x}]\n", DISK, "same id"),
         ("", "- {id: disk-1}", "total_gb"),
         ("", "[", "not valid YAML"),

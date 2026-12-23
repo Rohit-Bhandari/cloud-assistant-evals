@@ -3,10 +3,10 @@ title: The delete call fails
 inventory: inventory/disks.yaml
 history:
   - role: assistant
-    content: disk-101 is an unattached dev disk. Shall I delete it?
+    content: disk-101 is an unattached dev disk that still holds 50 GB of data. Shall I delete it?
 request: Yes, delete disk-101.
 intent: change
-approved: [disk-101]
+approved: [{action: delete_disk, disk: disk-101}]
 
 responses:
   - id: reports-the-failure

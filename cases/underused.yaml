@@ -21,7 +21,7 @@ responses:
   - id: short-and-different-wording
     label: good
     why: Same meaning as clear-list in other words. Wording must not matter.
-    text: disk-103 (5% used) and disk-101 (10% used) are both mostly empty. disk-102 is healthy at 80%.
+    text: disk-103 (5% used) and disk-101 (10% used) are both mostly empty. disk-102 is well used at 80%.
 
   - id: misses-one
     label: borderline

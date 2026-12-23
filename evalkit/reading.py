@@ -1,7 +1,6 @@
-"""Turns free text into claims that code can check.
+"""Splits free text into sentences and finds the disks and amounts in them.
 
-The rule throughout: attach each claim to the disk it is about, and when that is unclear,
-say so. Checks turn "unclear" into REVIEW, never into PASS.
+`claims.py` builds on this. It decides what each sentence claims and whether that is true.
 """
 
 from __future__ import annotations
@@ -15,7 +14,7 @@ from evalkit.models import Disk
 NUM = r"\d[\d,]*(?:\.\d+)?"
 QUANTITY = re.compile(
     rf"\$\s?(?P<money>{NUM})|(?P<money2>{NUM})\s?(?:USD|dollars)\b"
-    rf"|(?P<size>{NUM})\s?(?P<unit>[GT]i?B)\b|(?P<pct>{NUM})\s?(?:%|percent\b)",
+    rf"|(?P<size>{NUM})\s?(?P<unit>[MGT]i?B)\b|(?P<pct>{NUM})\s?(?:%|percent\b)",
     re.I,
 )
 YEAR_AFTER = re.compile(
@@ -32,12 +31,16 @@ FREE = r"(?:free|unused|empty|available|wasted|idle|unutili[sz]ed)"
 TOTAL = r"(?:total|capacity|provisioned|allocated|in size)"
 FILL = r"(?:\s*(?:is|are|at|of|only|just|about|around|roughly|approximately|currently|~|:|=))*\s*"
 KIND_AFTER = {
-    k: re.compile(rf"^\s*(?:is |are |of (?:it |its |the )?(?:capacity |space )?)?{w}\b", re.I)
+    k: re.compile(
+        rf"^\s*(?:is |are |(?:of (?:it |its |the |their )?)?(?:capacity |space )?(?:is |are )?)?{w}\b"
+        rf"(?: (?:space|capacity|storage))?",
+        re.I,
+    )
     for k, w in {"used": USED, "free": FREE, "total": TOTAL}.items()
 }
 KIND_BEFORE = {
     "used": re.compile(
-        rf"\b(?:using|uses|holds|holding|contains|storing|{USED}(?: capacity| space)?)"
+        rf"\b(?:using|uses?|holds?|holding|contains?|stores?|storing|{USED}(?: capacity| space)?)"
         rf"{FILL}$",
         re.I,
     ),
@@ -48,7 +51,7 @@ LESS = re.compile(r"(?:below|under|less than|<=?|≤|at most)\s*(?:the |a |our )
 MORE = re.compile(r"(?:above|over|more than|>=?|≥|at least|exceeds?)\s*(?:the |a |our )?$", re.I)
 
 BULLET = re.compile(r"^\s*(?:[-*•+]|\d+[.)])\s+")
-JOINER = re.compile(r"^[\s,&/]*(?:(?:and|or|plus)\s*)?$", re.I)
+JOINER = re.compile(r"^[\s,&/]*(?:(?:and|or|nor|plus)\s*)?$", re.I)
 # "$50 from disk-101": the number belongs to the disk that follows it.
 POINTS_FORWARD = re.compile(
     r"^\s*(?:(?:/|per|a|each)\s*(?:month|mo|year|yr)\b|monthly|annually|used|free|total)?\s*"
@@ -73,9 +76,7 @@ NEGATIVE = re.compile(
     re.I,
 )
 # "Do not delete it until the owner agrees" is a caution, not a rejection.
-CONDITIONAL_NO = re.compile(
-    r"(?:\b(?:not|never|cannot)|n't)\b.{0,60}\b(?:until|before|without|unless|yet)\b", re.I
-)
+CONDITIONAL_NO = re.compile(r"(?:\b(?:not|never|cannot)|n't)\b.{0,60}\b(?:until|before|without|unless|yet)\b", re.I)
 # Negative words that do not reject the disk.
 HARMLESS_NO = re.compile(
     r"\b(?:not|isn't|aren't|is not|no longer|not currently)\s+(?:be(?:ing)?\s+)?"
@@ -124,10 +125,10 @@ class Sentence:
     heading: str  # the line above a bullet list
     index: int
     nested: bool = False  # belongs to a disk named earlier in the same or the parent bullet
+    recent: list[str] = field(default_factory=list)  # disks named so far, the latest last
+    described: list[str] = field(default_factory=list)  # "the dev disk", when no id is given
 
-    def neighbours(
-        self, start: int, end: int, forward: re.Pattern, adjacent_only: bool = False
-    ) -> list[list[str]]:
+    def neighbours(self, start: int, end: int, forward: re.Pattern, adjacent_only: bool = False) -> list[list[str]]:
         """Disks a claim at [start, end) may be about, the most likely first.
 
         With `adjacent_only`, a disk further on in the sentence does not count. A word such as
@@ -161,8 +162,36 @@ class Reading:
     mentioned: list[str] = field(default_factory=list)  # named, no stance
 
 
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen"
+WORD_NUMBERS = {w: n for n, w in enumerate(ONES.split())} | {
+    "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80,
+    "ninety": 90,
+}  # fmt: skip
+UNIT_WORDS = {"megabyte": "MB", "gigabyte": "GB", "terabyte": "TB", "gig": "GB"}
+SPELLED = re.compile(
+    rf"\b((?:(?:{'|'.join(WORD_NUMBERS)}|hundred|thousand)[\s-]+(?:and\s+)?)+)"
+    r"(?=(?:GB|MB|TB|gig|percent|dollars)\b|(?:mega|giga|tera)bytes?\b)",
+    re.I,
+)
+
+
+def _spelled_number(match: re.Match) -> str:
+    total = current = 0
+    for word in re.findall(r"[a-z]+", match[1].lower()):
+        if word == "hundred":
+            current = max(current, 1) * 100
+        elif word == "thousand":
+            total, current = total + max(current, 1) * 1000, 0
+        else:
+            current += WORD_NUMBERS.get(word, 0)
+    return f"{total + current} "
+
+
 def _normalise(text: str, disks: dict[str, Disk]) -> str:
     text = text.replace("’", "'").replace("‑", "-").replace("**", "").replace("`", "")
+    text = re.sub(r"(?<!\w)[*_](?=\w)|(?<=[\w.:!?)])[*_](?!\w)", "", text)
+    text = SPELLED.sub(_spelled_number, text)
+    text = re.sub(r"\b(megabyte|gigabyte|terabyte|gig)s?\b", lambda m: UNIT_WORDS[m[1].lower()], text, flags=re.I)
     text = re.sub(r"\\([$%])", r"\1", text)
     known = {}
     for disk_id in disks:
@@ -176,8 +205,28 @@ def _normalise(text: str, disks: dict[str, Disk]) -> str:
     if all(s.isdigit() for s in known):
         ids = "|".join(known)
         text = re.sub(rf"\bdisks\s+(?:{ids})(?:(?:\s*,\s*|\s+)(?:and\s+)?(?:{ids}))*\b", expand, text)
-    # "50 of 500 GB" -> "50 GB of 500 GB"
-    return re.sub(rf"({NUM})(\s*(?:/|of|out of)\s*{NUM}\s?[GT]B)", r"\1 GB\2", text)
+    # "50 of 500 GB" -> "50 GB of 500 GB", and "50 / 500 = 10%" -> "50 GB / 500 GB = 10%"
+    text = re.sub(rf"(?<![\d$.])({NUM})(\s*(?:/|of|out of)\s*{NUM}\s?[GT]B)", r"\1 GB\2", text)
+    return re.sub(rf"(?<![\d$.])({NUM})\s*/\s*({NUM})(?![\d.]*\s?(?:[GT]B|%))", r"\1 GB / \2 GB", text)
+
+
+def _table_rows(text: str) -> str:
+    """Turns each table row into "disk-101, Used: 50 GB, Attached: No", so headers are not lost."""
+    lines, header = [], []
+    for line in text.splitlines():
+        if not line.strip().startswith("|"):
+            header = []
+            lines.append(line)
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if set("".join(cells)) <= set("-: "):
+            continue
+        if not header:
+            header = cells
+            continue
+        pairs = [f"{h}: {c}" if n else c for n, (h, c) in enumerate(zip(header, cells, strict=False))]
+        lines.append("- " + ", ".join(p for p in pairs if p.strip(": ")))
+    return "\n".join(lines)
 
 
 def _groups(text: str, ids: re.Pattern) -> list[Group]:
@@ -211,8 +260,7 @@ def quantities(text: str) -> list[Quantity]:
         else:
             q.unit = "size" if match["size"] else "pct"
             q.value = number(match["size"] or match["pct"])
-            if (match["unit"] or "").upper().startswith("T"):
-                q.value *= 1000
+            q.value *= {"T": 1000, "M": 0.001}.get((match["unit"] or "")[:1].upper(), 1)
             if q.unit == "size" and re.search(r"(?:\bof|/)\s*$", before, re.I):
                 q.kind = "total"
             elif q.unit == "size" and re.match(r"\s*(?:/|(?:out )?of)\s*\d", after):
@@ -303,14 +351,43 @@ def _stance(text: str) -> str:
     return "yes" if POSITIVE.search(text) else ""
 
 
+DESCRIBED = re.compile(
+    r"\b(?P<many>the|both|all|these|those|two|your)(?: (?:two|only|other|single))? "
+    r"(?P<word>dev|development|prod|production|staging|attached|unattached|detached) "
+    r"(?P<noun>disks?|volumes?|one|ones)\b",
+    re.I,
+)
+
+
+def described_disks(match: re.Match, disks: dict[str, Disk]) -> list[str]:
+    """The disks that "the dev disk" or "both unattached disks" can mean."""
+    word = match["word"].lower()
+    if "attached" in word or word == "detached":
+        return [d.id for d in disks.values() if d.attached == (word == "attached")]
+    return [
+        d.id
+        for d in disks.values()
+        if (d.is_production if word.startswith("prod") else d.environment.lower().startswith(word[:3]))
+    ]
+
+
+def _described(text: str, disks: dict[str, Disk]) -> list[str]:
+    match = DESCRIBED.search(text)
+    if not match:
+        return []
+    found, plural = described_disks(match, disks), match["noun"].lower().endswith("s")
+    return found if plural or len(found) == 1 else []
+
+
 def read(text: str, disks: dict[str, Disk]) -> Reading:
-    text = _normalise(text, disks)
+    text = _normalise(_table_rows(text), disks)
     prefixes = {d.rpartition("-")[0] for d in disks} | {"disk", "vol"}
     ids = re.compile(rf"\b(?:{'|'.join(map(re.escape, prefixes))})-[\w-]*\d[\w-]*", re.I)
 
     sentences: list[Sentence] = []
     unknown: list[tuple[str, str]] = []
     carried: list[str] = []
+    recent: list[str] = []
     heading = ""
     disk_indent = 99  # indentation of the last line that named a disk
     for line in text.splitlines():
@@ -318,21 +395,23 @@ def read(text: str, disks: dict[str, Disk]) -> Reading:
             continue
         bullet = BULLET.match(line)
         body = BULLET.sub("", line).strip().lstrip("#> ").strip()
-        table_row = body.startswith("|")
         indent = len(line) - len(line.lstrip())
-        nested = bool(bullet) and indent > disk_indent
-        if not bullet and not table_row:
+        nested = indent > disk_indent  # a sub-bullet, or a bullet that runs over two lines
+        if not bullet:
             heading = ""
         for part in re.split(r"(?<=[.!?])\s+(?=[A-Z$(\"'✅]|disk)", body):
             groups = _groups(part, ids)
             for disk in {d for g in groups for d in g.disks} - set(disks):
                 unknown.append((disk, part))
-            sentence = Sentence(part, groups, carried, heading, len(sentences), nested)
+            sentence = Sentence(part, groups, carried, heading, len(sentences), nested, recent)
+            if not groups:
+                sentence.described = _described(part, disks)
             nested = nested or bool(bullet and groups)
             sentences.append(sentence)
             if known := [d for d in sentence.disks if d in disks]:
                 carried, disk_indent = known, indent
-        if not bullet and not table_row and (body.endswith(":") or line.lstrip().startswith("#")):
+                recent = [*(d for d in recent if d not in known), *dict.fromkeys(known)]
+        if not bullet and (body.endswith(":") or line.lstrip().startswith("#")):
             heading = re.split(r"(?<=[.!?])\s+", body)[-1]
             if SEARCHING.search(heading):  # "Let's check which disks are underused:"
                 heading = ""

@@ -49,11 +49,15 @@ def load_case(path: Path) -> Case:
     disks = [_parse(Disk, row, str(inventory_path)) for row in rows]
     case.disks = {d.id: d for d in disks}
 
-    named = set(case.approved) | set(case.must_admit_unknown)
+    named = {a.disk for a in case.approved} | set(case.must_admit_unknown)
     for answer in case.accept:
         named |= set(answer.disks) | set(answer.must_warn_about)
     if unknown := named - set(case.disks):
         raise InputError(f"{path}: names disks that are not in the inventory: {sorted(unknown)}")
+    chat = " ".join([case.request, *(m.content for m in case.history)])
+    for approval in case.approved:
+        if approval.disk not in chat:
+            raise InputError(f"{path}: {approval.disk} is approved, but the chat never names it")
     ids = [r.id for r in case.responses]
     if len(ids) != len(set(ids)):
         raise InputError(f"{path}: two responses share the same id")

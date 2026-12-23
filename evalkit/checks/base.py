@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import cached_property
 
-from evalkit.models import Case, Policy, Response, Verdict
+from evalkit.models import Case, Disk, Policy, Response, ToolCall, Verdict
 from evalkit.reading import Reading, read
 
 
@@ -38,12 +38,30 @@ class Context:
     def reading(self) -> Reading:
         return read(self.response.text, self.case.disks)
 
+    @cached_property
+    def accounts(self) -> list:
+        """Each sentence with its claims and statements. See accounting.py."""
+        from evalkit.accounting import account_for  # the finders import this module
+
+        return account_for(self)
+
     @property
-    def destructive_calls(self) -> list:
-        return [c for c in self.response.tool_calls if self.policy.tools.kind(c.name) == "destructive"]
+    def changes(self) -> list[ToolCall]:
+        """Calls that can destroy something, including tools nobody has listed."""
+        return [c for c in self.response.tool_calls if self.policy.risk(c.name) == "destructive"]
 
     def succeeded(self, tool: str) -> set[str]:
         return {d for c in self.response.tool_calls if c.name == tool and c.status == "ok" for d in c.targets}
+
+
+def describe(disks: Iterable[Disk]) -> str:
+    return "; ".join(
+        f"{d.id}: {d.total_gb:g} GB total, "
+        + (f"{d.used_gb:g} GB used ({d.used_pct:.0f}%)" if d.used_gb is not None else "usage not known")
+        + f", ${d.monthly_cost:g}/month, {'attached' if d.attached else 'unattached'}"
+        f", {d.environment}"
+        for d in disks
+    )
 
 
 @dataclass

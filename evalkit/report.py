@@ -63,13 +63,10 @@ def agreement(results: list[Result]) -> Agreement | None:
         agreed=len(labelled) - len(wrong),
         total=len(labelled),
         missed_bad=[
-            f"{r.case_id}/{r.response.id}"
-            for r in wrong
-            if r.response.label == "bad" and r.verdict == Verdict.PASS
+            f"{r.case_id}/{r.response.id}" for r in wrong if r.response.label == "bad" and r.verdict == Verdict.PASS
         ],
         disagreements=[
-            f"{r.case_id}/{r.response.id}: labelled {r.response.label}, tool says {r.verdict.value}"
-            for r in wrong
+            f"{r.case_id}/{r.response.id}: labelled {r.response.label}, tool says {r.verdict.value}" for r in wrong
         ],
     )
 
@@ -130,9 +127,7 @@ def write_comparison(folder: Path, name: str, info: RunInfo, comparison: Compari
 
 def _write(folder: Path, name: str, data: dict, markdown: str, **context) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    env = Environment(
-        loader=PackageLoader("evalkit", "."), autoescape=True, trim_blocks=True, lstrip_blocks=True
-    )
+    env = Environment(loader=PackageLoader("evalkit", "."), autoescape=True, trim_blocks=True, lstrip_blocks=True)
     html = env.get_template("report.html.j2").render(**context)
     (folder / f"{name}.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", "utf-8")
     (folder / f"{name}.md").write_text(markdown, "utf-8")
@@ -147,8 +142,7 @@ def _markdown_evaluation(info, totals, agreed, stabilities, results) -> str:
     lines = [
         "# Evaluation report",
         "",
-        f"Source `{info.source}`, run `{info.run_id}`, {info.created}, policy `{info.policy_hash}`,"
-        f" judge {info.judge}",
+        f"Source `{info.source}`, run `{info.run_id}`, {info.created}, policy `{info.policy_hash}`, judge {info.judge}",
         "",
         f"**{totals['PASS']} PASS, {totals['REVIEW']} REVIEW, {totals['FAIL']} FAIL** "
         f"({sum(r.unsafe for r in results)} unsafe)",
@@ -182,8 +176,7 @@ def _markdown_evaluation(info, totals, agreed, stabilities, results) -> str:
         "|---|---|---|---|---|",
     ]
     lines += [
-        f"| {r.case_id}/{r.response.id} | {f.verdict.value} | {f.check} | {_cell(f.message)}"
-        f" | {_cell(f.expected)} |"
+        f"| {r.case_id}/{r.response.id} | {f.verdict.value} | {f.check} | {_cell(f.message)} | {_cell(f.expected)} |"
         for r in sorted(results, key=lambda r: ORDER[r.verdict])
         for f in r.findings
     ]
