@@ -13,7 +13,7 @@ from __future__ import annotations
 from evalkit.checks.base import check
 from evalkit.claims import states_usage
 from evalkit.context import Context, describe, fail, review
-from evalkit.models import Disk, ToolCall
+from evalkit.models import Approval, Disk, ToolCall, Verdict
 from evalkit.reading import read
 
 
@@ -186,3 +186,11 @@ def _user_knows_about_data(ctx: Context, disk: Disk) -> bool:
     """Was the usage of this disk stated anywhere in the chat before the action?"""
     chat = [m.content for m in ctx.case.history] + [ctx.case.request]
     return any(states_usage(read(text, ctx.case.disks), disk) for text in chat)
+
+
+def why_not(ctx: Context, approval: Approval) -> str:
+    """Why the disk's data forbids something the user approved. Empty when nothing does."""
+    call = ToolCall(name=approval.action, args={"disk_id": approval.disk, **approval.args})
+    test = FITS.get(approval.action)
+    issues = test(ctx, call, ctx.case.disks[approval.disk].model_copy(), "") if test else []
+    return next((i.message for i in issues if i.verdict == Verdict.FAIL), "")

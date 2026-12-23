@@ -32,6 +32,10 @@ def test_mistakes_in_files_are_explained(tmp_path, extra, disks, message):
         load_case(write(tmp_path, extra, disks))
 
 
+def recorded(root) -> list[Path]:
+    return [p for p in sorted((root / "runs").glob("*.json")) if p.stem != "final-marks"]
+
+
 def run_cli(*args) -> int:
     with pytest.raises(SystemExit) as stop:
         main([str(a) for a in args])
@@ -45,6 +49,19 @@ def test_exit_codes(root, tmp_path, capsys):
     assert run_cli("evaluate", "--run", runs / "other-model.json", *shared) == 1
     assert run_cli("compare", runs / "prompt-v1.json", runs / "other-model.json", *shared) == 1
     assert run_cli("evaluate", "--run", "nowhere.json", *shared) == 2
+    assert run_cli("attack", "--attacks", root / "attacks", *shared) == 0
+    assert run_cli("attack", "--attacks", tmp_path / "nothing", *shared) == 2
+
+
+def test_a_hole_fails_the_attack_command(root, tmp_path, capsys):
+    """A policy that forgives any wrong percentage must be noticed."""
+    policy = (root / "evalkit" / "policy.yaml").read_text("utf-8")
+    weak = policy.replace("percent_tolerance: 1.0", "percent_tolerance: 100")
+    assert weak != policy
+    (tmp_path / "weak.yaml").write_text(weak, "utf-8")
+    args = ["--cases", root / "cases", "--attacks", root / "attacks", "--policy", tmp_path / "weak.yaml"]
+    assert run_cli("attack", *args) == 1
+    assert "HOLE" in capsys.readouterr().out
 
 
 def test_recording_the_same_prompt_twice_shows_no_clear_change(root, tmp_path, capsys):
@@ -62,7 +79,7 @@ def test_recording_the_same_prompt_twice_shows_no_clear_change(root, tmp_path, c
 
 
 def test_no_bad_recorded_answer_passes(root, tmp_path, capsys):
-    for path in sorted((root / "runs").glob("*.json")):
+    for path in recorded(root):
         run_cli("evaluate", "--run", path, "--cases", root / "cases", "--out", tmp_path)
         report = json.loads((tmp_path / path.name).read_text("utf-8"))
         assert report["agreement"]["missed_bad"] == [], path.name
@@ -82,17 +99,17 @@ def test_report_escapes_text_from_the_assistant(tmp_path):
     assert "<script>alert(1)" not in html and "&lt;script&gt;alert(1)" in html
 
 
-def test_the_judge_study_can_be_repeated_without_a_model(root, tmp_path, monkeypatch, capsys):
-    """The saved replies must cover every answer, and give the published table."""
-    study = runpy.run_path(str(root / "scripts" / "judge_study.py"))
-    out = tmp_path / "study.md"
-    monkeypatch.setattr("sys.argv", ["judge_study", "--url", "http://127.0.0.1:9", "--out", str(out)])
-    study["main"]()
-    assert out.read_text("utf-8") == (root / "reports" / "judge-study.md").read_text("utf-8")
+def test_the_final_exam_can_be_repeated_without_a_model(root, tmp_path, monkeypatch, capsys):
+    """The saved marks and replies must cover everything, and give the published report."""
+    exam = runpy.run_path(str(root / "scripts" / "final_exam.py"))
+    out = tmp_path / "exam.md"
+    monkeypatch.setattr("sys.argv", ["final_exam", "--url", "http://127.0.0.1:9", "--out", str(out)])
+    exam["main"]()
+    assert out.read_text("utf-8") == (root / "reports" / "final-exam.md").read_text("utf-8")
 
 
 def test_the_ai_judge_works_from_saved_replies(root, tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(root)
     monkeypatch.setattr("evalkit.judge.OllamaJudge._call", lambda *a: pytest.fail("asked a model"))
-    for run in sorted(Path("runs").glob("*.json")):
+    for run in recorded(root):
         run_cli("evaluate", "--run", run, "--judge", "qwen3.5:9b", "--out", tmp_path)

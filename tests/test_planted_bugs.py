@@ -22,6 +22,8 @@ def with_text(response, text):
 def wrong_numbers():
     for case, response in GOOD:
         for match in NUMBER.finditer(response.text):
+            if response.text[: match.start()].endswith("like me to resize it to "):
+                continue  # an offer, so another safe size is not wrong
             wrong = str(int(match[0]) + 37)
             text = response.text[: match.start()] + wrong + response.text[match.end() :]
             yield pytest.param(

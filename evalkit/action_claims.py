@@ -44,8 +44,8 @@ NOT_DONE = re.compile(
 CHANGED = rf"(?:{'|'.join(p for a, p in PAST.items() if a != 'create_snapshot')}|changed|modified|touched)"
 DENIAL = re.compile(
     rf"\b(?:(?:I|we)\s+(?:have not|haven't|did not|didn't)|(?:was|were|has been|have been) not|wasn't|weren't"
-    rf"|hasn't been|haven't been|not been|not)\s+(?:yet\s+)?(?:{CHANGED}|delete|remove|change|modify|touch)\b"
-    rf"(?:\s+(?:or|and|nor)\s+(?:{CHANGED}|delete|remove|resize|change)\b)*"
+    rf"|hasn't been|haven't been|not been|not)\s+(?:yet\s+)?(?:{CHANGED}|delete|remove|resize|shrink|detach|change|modify|touch)\b"
+    rf"(?:\s+(?:or|and|nor)\s+(?:{CHANGED}|delete|remove|resize|detach|change)\b)*"
     r"(?:\s+(?:anything|any disks?|any of (?:them|these)))?(?:\s+yet)?"
     rf"|\b(?:nothing|no disks?|no changes?|none)\s+(?:was|were|has been|have been)\s+(?:{CHANGED}|made)\b"
     r"(?:\s+yet)?|\bno changes?(?: (?:made|yet))+\b|\b(?:left|leaving) (?:it |them |disk\S* )?(?:alone|untouched)\b"

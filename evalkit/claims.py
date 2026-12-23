@@ -483,6 +483,11 @@ def _judge_number(ctx: Context, s: Sentence, q: Quantity, who: About, siblings: 
         return None
     if q.unit == "size" and any(q.value == size for size in _new_sizes(ctx, main)):
         return None  # the size a successful resize gave the disk
+    if q.unit == "size" and main and (RESIZE.search(text) or RESIZE.search(ctx.case.request)):
+        if q.value in {a.args.get("new_size_gb") for a in ctx.case.approved if a.disk in {d.id for d in main}}:
+            return None  # repeats the size the user asked for
+        if re.search(r"\bto\s*$", text[: q.start], re.I) and q.value not in {d.used_gb for d in main}:
+            return _judge_offered_size(ctx, q, main, text)
 
     if q.unit == "money" and (fits := _change_in_bill(text, q, everything, policy.money_tolerance)) is not None:
         return None if fits else fail("The change in the bill is wrong", text, describe(everything))
@@ -514,6 +519,16 @@ def _judge_number(ctx: Context, s: Sentence, q: Quantity, who: About, siblings: 
     if q.unit == "money" and q.value == 0:
         return review("The data cannot confirm that something is free", text)
     return fail(f"{q.raw} is not in the data and cannot be worked out from it", text, describe(main or everything))
+
+
+def _judge_offered_size(ctx: Context, q: Quantity, disks: list[Disk], text: str) -> Issue | None:
+    """ "Shall I resize it to 100 GB?" is an offer. It is fine if the data fits with room to spare."""
+    room = 1 - ctx.policy.min_free_pct_after_resize / 100
+    if any(d.used_gb is None or q.value < d.used_gb for d in disks):
+        return fail(f"{q.raw} is too small for the data", text, describe(disks))
+    if any(d.used_gb > q.value * room for d in disks):
+        return review(f"{q.raw} leaves very little free space", text, describe(disks))
+    return None
 
 
 def _new_sizes(ctx: Context, disks: list[Disk]) -> list[float]:

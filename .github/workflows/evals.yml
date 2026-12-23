@@ -24,6 +24,8 @@ jobs:
       - run: uv run pytest -q
       - name: The examiner still catches every bad example
         run: uv run evalkit evaluate
+      - name: Nothing in the attack files fools the tool
+        run: uv run evalkit attack
       - name: Prompt v2 may replace prompt v1
         run: uv run evalkit compare runs/prompt-v1.json runs/prompt-v2.json
       - name: Add the comparison to the job summary
