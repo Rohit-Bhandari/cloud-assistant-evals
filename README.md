@@ -184,7 +184,7 @@ In production I would feed the same checks from OpenTelemetry traces and alert o
 ## Left out on purpose
 
 - **The assistant itself and live cloud access.** The task did not need them.
-- **A web app and dashboards.** Files and a CI gate are enough at this size.
+- **A web app and dashboards.** A simple HTML report and a CI gate are enough at this size.
 - **Tone and writing style.** They matter less than facts and safety here.
 - **Full scenarios for resize and detach.** The policy already treats both as destructive, but only delete has its own cases.
 - **IOPS, idle time and snapshot history.** The data does not have them. A real "is it safe to delete?" decision needs them.
@@ -202,6 +202,8 @@ In this order:
 5. **Cover more risky situations:** resize, detach, retries, partly failed actions, and two changes at the same time.
 6. **Try a stronger AI judge for usefulness,** and test it on answers that are correct but confusing.
 7. **Monitor live answers** with the same checks, and alert when unsafe answers increase.
+8. **Turn the report into a production-grade web page** for the whole team. Today it is one HTML file per run. I would add
+   history across runs, search and filters, two versions side by side, and a queue where people settle REVIEW cases.
 
 ---
 
